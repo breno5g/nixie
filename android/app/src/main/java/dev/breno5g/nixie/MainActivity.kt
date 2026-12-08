@@ -128,7 +128,8 @@ class MainActivity : Activity() {
             gap(18)
             if (step != null) setup(step) else home(pairing!!)
         }
-        if (step == null) showLink()
+        // Also on coming back: the snapshot may have changed meanwhile, and onPause stopped the timers.
+        if (step == null) { showLink(); showLive() }
     }
 
     private fun gap(dp: Int) = column.addView(View(this), LinearLayout.LayoutParams(1, brand.dp(dp)))
@@ -248,7 +249,6 @@ class MainActivity : Activity() {
         cardList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         full(cardList!!, 8)
         full(brand.link("Forget ${pairing.name}") { forget(pairing) }, 18)
-        showLive()
     }
 
     /** Where the connection stands, in the hero and the notices; changes text and visibility only. */
@@ -314,6 +314,7 @@ class MainActivity : Activity() {
             setGravity(Gravity.BOTTOM)
             // Down to the screen's edge, behind the navigation bar, with the buttons kept clear of it.
             setDecorFitsSystemWindows(false)
+            attributes = attributes.apply { fitInsetsTypes = 0 }  // else the window itself stops above the bar: a dark band
         }
         content.setOnApplyWindowInsetsListener { view, insets ->
             view.setPadding(brand.dp(20), brand.dp(22), brand.dp(20), brand.dp(20) + insets.getInsets(WindowInsets.Type.navigationBars()).bottom)

@@ -87,6 +87,16 @@ class LogicTest {
         assertNull(Live.clockSeconds("5 m"))
     }
 
+    @Test fun chronometerBase() {
+        // The Clock's timer showing 07:40 with 461.3 s left by its base: follow the text.
+        val base = Live.chronoBase(460, 48_714_660, 48_253_349, 1_000_000, down = true)!!
+        assertEquals("07:40", Values.timer(base, true, 1_000_000))
+        // Counting up, already in step.
+        assertEquals(1_000_000 - 65_000L, Live.chronoBase(65, 1_000, 66_000, 1_000_000, down = false))
+        // Paused: frozen at 05:00 while the base says 07:41.
+        assertNull(Live.chronoBase(300, 48_714_660, 48_253_349, 1_000_000, down = true))
+    }
+
     private val fp = "1ab6663c525112cb14a27ed95b43792b80e1532ec2caab0eff9357b21bfe433a"
     private val token = "6556156b0e974fce942fe7122bfe0dd79edeb024c66346d0308c0b569ea8f090"
 

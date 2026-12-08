@@ -178,10 +178,8 @@ class LiveListener : NotificationListenerService() {
         // One UI keeps the Now Bar timer in a layout of its own (the Clock app's timer, for one): build it and read the Chronometer.
         val views = n.extras.getParcelable(NOW_BAR + "chronometerRemoteView", RemoteViews::class.java) ?: return null
         val chronometer = runCatching { find(views.apply(this, FrameLayout(this))) }.getOrNull() ?: return null
-        // A paused timer is a stopped Chronometer showing a frozen value its base doesn't explain; the text says "Paused".
         val shown = Live.clockSeconds(chronometer.text) ?: return null
-        if (kotlin.math.abs(shown - kotlin.math.abs(SystemClock.elapsedRealtime() - chronometer.base) / 1000) > 2) return null
-        val base = System.currentTimeMillis() - SystemClock.elapsedRealtime() + chronometer.base
+        val base = Live.chronoBase(shown, chronometer.base, SystemClock.elapsedRealtime(), System.currentTimeMillis(), chronometer.isCountDown) ?: return null
         return JSONObject().put("base", base).put("down", chronometer.isCountDown)
     }
 

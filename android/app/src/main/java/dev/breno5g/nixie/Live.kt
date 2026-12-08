@@ -29,6 +29,17 @@ object Live {
     fun joinText(text: String, secondary: String) =
         listOf(text, secondary).filter { it.isNotBlank() }.distinct().joinToString(" · ")
 
+    /**
+     * A One UI Chronometer's base as wall-clock ms, or null when paused (a stopped one shows a value its base doesn't explain).
+     * Follows the text it shows: the Clock's timer reads a second less than its base says.
+     */
+    fun chronoBase(shown: Long, base: Long, elapsed: Long, wall: Long, down: Boolean): Long? {
+        val derived = kotlin.math.abs(elapsed - base) / 1000
+        if (kotlin.math.abs(shown - derived) > 2) return null
+        val shift = (derived - shown) * 1000
+        return wall - elapsed + base + if (down) -shift else shift
+    }
+
     /** Seconds in a Chronometer's text ("04:51", "1:02:03", "−00:05" past a countdown), or null if it isn't a clock. */
     fun clockSeconds(text: CharSequence): Long? {
         val parts = text.toString().filter { it.isDigit() || it == ':' }.split(':')

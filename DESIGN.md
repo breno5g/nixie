@@ -140,6 +140,13 @@ allowed in the bar (the author didn't rule them out). Light and dark follow the 
   steps whole, the one in progress half); the value is the latest time it mentions ("11:57 - 12:07" → 12:07,
   "Chegará até as 11:25 h" → 11:25). Found with a real iFood and Mercado Livre order: iFood sent no title, text or
   progress at all, so the card showed only "iFood".
+- 2026-12-08 — The Clock's Chronometer shows a second less than its base says (07:40 with 461 s left), so a timer's
+  base follows the text it shows (`Live.chronoBase`); the phone and the computer now match the status chip. Coming
+  back to the app refreshes the cards and restarts their ticking (it froze after leaving the app). Sheets reach the
+  screen's bottom edge (`fitInsetsTypes = 0`): no more band under them.
+- 2026-12-08 — One UI's "Clear all" also removes the delivery apps' ongoing notifications (reason CANCEL_ALL); iFood and
+  Mercado Livre don't post them again when opened, only on their next status change. Nixie can only mirror what the
+  phone has, so that's a gap on the phone, not in Nixie.
 
 ## Open questions
 
@@ -149,7 +156,4 @@ allowed in the bar (the author didn't rule them out). Light and dark follow the 
   Unpair dialog and its toast, no network, qrencode missing, openssl failing, and the spinner while the key is
   made. The code paths exist; look at them once by hand.
 - The apps.oprimo.dev visual line, when native stops being the goal.
-- Timers read one second ahead of the phone's own (09:21 against 09:20), on the phone and on the computer: the base
-  comes from the Clock's Chronometer; find where the second goes before changing it.
-- A thin dark band can remain under the sheets on gesture navigation.
 
