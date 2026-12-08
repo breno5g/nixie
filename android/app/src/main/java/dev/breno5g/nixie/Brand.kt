@@ -196,7 +196,10 @@ class Brand(private val context: Context) {
         }
     }
 
-    /** A borderless icon button: 40 dp target, the glyph in muted text, named for screen readers. */
+    /**
+     * An icon button: a bordered 40 dp square, the glyph in muted text, named for screen readers. The border shows at rest,
+     * so the button lines up with the content's edge whether or not it's pressed (borderless, its pressed fill stuck out).
+     */
     fun iconButton(icon: Int, description: String, onClick: () -> Unit) = ImageView(context).apply {
         setImageResource(icon)
         imageTintList = ColorStateList.valueOf(palette.muted)
@@ -204,7 +207,10 @@ class Brand(private val context: Context) {
         contentDescription = description
         isClickable = true
         isFocusable = true
-        background = RippleDrawable(ColorStateList.valueOf(palette.tintPressed), null, GradientDrawable().apply { setColor(-1); cornerRadius = dp(8).toFloat() })
+        // The mask fills the square: without one, the ripple would only light the 1 dp border it's masked against.
+        background = RippleDrawable(ColorStateList.valueOf(palette.tintPressed),
+            GradientDrawable().apply { setColor(0); setStroke(dp(1), palette.border); cornerRadius = dp(8).toFloat() },
+            GradientDrawable().apply { setColor(-1); cornerRadius = dp(8).toFloat() })
         layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
         setOnClickListener { onClick() }
     }
