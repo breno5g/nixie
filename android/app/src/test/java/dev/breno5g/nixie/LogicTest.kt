@@ -40,6 +40,27 @@ class LogicTest {
         assertEquals("Paused", Live.joinText("Paused", "Paused"))
     }
 
+    @Test fun cardValues() {
+        assertEquals("04:51", Values.clock(291_999))
+        assertEquals("1:02:03", Values.clock(3_723_000))
+        assertEquals("00:00", Values.clock(-5_000))
+        assertEquals("04:51", Values.timer(1_000_000 + 291_000, true, 1_000_000))
+        assertEquals("01:15", Values.timer(1_000_000 - 75_000, false, 1_000_000))
+        assertEquals(50, Values.percent(2, 4))
+        assertNull(Values.percent(1, 0))
+        assertEquals("350" to "m", Values.numberParts("350 m"))
+        assertNull(Values.numberParts("Chega em 12 min"))
+        assertEquals("04:51", Values.card("04:51", "350 m", 50))
+        assertEquals("350 m", Values.card(null, "350 m", 50))
+        assertEquals("50%", Values.card(null, "Chega em 12 min", 50))
+        assertNull(Values.card(null, "", null))
+    }
+
+    @Test fun dotColumns() {
+        assertEquals(5 + 5 + 1 + 5 + 5 + 4, Glyphs.columns("04:51"))
+        assertEquals(0, Glyphs.columns(""))
+    }
+
     @Test fun clockText() {
         assertEquals(291L, Live.clockSeconds("04:51"))
         assertEquals(3723L, Live.clockSeconds("1:02:03"))

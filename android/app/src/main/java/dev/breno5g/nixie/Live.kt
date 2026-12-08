@@ -36,3 +36,26 @@ object Live {
         return parts.fold(0L) { total, part -> total * 60 + part.toLong() }
     }
 }
+
+/** What the cards show, worked out from plain values so it's testable off-device (same rules as the extension's format.js). */
+object Values {
+    /** "04:51", or "1:02:03" past an hour; never negative: an ended countdown waits at 00:00. */
+    fun clock(ms: Long): String {
+        val s = maxOf(0L, ms / 1000)
+        val (h, m, sec) = Triple(s / 3600, s / 60 % 60, s % 60)
+        return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
+    }
+
+    fun timer(base: Long, down: Boolean, now: Long) = clock(if (down) base - now else now - base)
+
+    fun percent(value: Int, max: Int): Int? = if (max > 0) Math.round(100f * value.coerceIn(0, max) / max) else null
+
+    /** A value drawn as dots: its number and unit ("350 m" → "350", "m"), or null for words. */
+    fun numberParts(value: String?): Pair<String, String>? {
+        val match = Regex("^([\\d:.,%-]+)(?: ([a-zA-Z]+))?$").find(value ?: return null) ?: return null
+        return match.groupValues[1] to match.groupValues[2]
+    }
+
+    /** The card's big value: the timer, else a numeric short text, else the progress; null leaves the line out. */
+    fun card(timer: String?, short: String, percent: Int?): String? = timer ?: short.takeIf { numberParts(it) != null } ?: percent?.let { "$it%" }
+}

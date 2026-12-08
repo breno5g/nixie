@@ -9,6 +9,7 @@ data class Pairing(val hosts: List<String>, val port: Int, val fingerprint: Stri
 
     fun save(context: Context) {
         prefs(context).edit()
+            .putString("link", Link.PAIRED.name)
             .putString("hosts", hosts.joinToString(","))
             .putInt("port", port)
             .putString("fingerprint", fingerprint)

@@ -13,7 +13,7 @@ Version 1 surfaces:
 
 - The top-bar indicator and its menu.
 - A preferences page: the display mode, and the pairing QR code (replaces `tools/pair.js`).
-- The phone's setup screen works but isn't designed yet; it comes after the top bar.
+- The phone app: home (the computer, what's live), a three-step setup, and pairing/forget sheets.
 
 ## Audience and voice
 
@@ -118,6 +118,21 @@ allowed in the bar (the author didn't rule them out). Light and dark follow the 
   Android dev.breno5g.nixie, pairing links nixie://, data in ~/.local/share/nixie. The old app had to be replaced
   (new package id), so the phone pairs again.
 
+- 2026-12-08 — Phone app redesigned in the family's look, from three directions (Connection, Mirror, List): the author
+  picked "Connection". Home: the computer is the hero (name, a status square, how many are live in dots), live cards
+  below (the same as the GNOME menu, updated in place), notices only for problems (can't reach + Try again, refused +
+  Pair again, battery), and "Forget <computer>" at the end behind a sheet. A three-step setup (notifications with the
+  restricted-settings way out, battery with Skip, pair with the phone's camera) replaces home until done. Pairing and
+  forgetting use a bottom sheet instead of the stock dialog. The connection state is now a value (paired, connecting,
+  connected, idle, unreachable, refused) instead of a sentence.
+
+- 2026-12-08 — Checked on the S25 (dark, light, every setup step, both sheets, empty, live and unreachable home).
+  Fixed in the self-check: sheets reach the bottom edge (they stopped above the navigation bar).
+
+- 2026-12-08 — The phone's home rebuilds only when the screen itself changes (a setup step, home, another
+  computer); connection changes update the notices and the status in place. Found in the on-device check: a rebuild
+  during a tap could land it on a control that had just moved (the pairing got forgotten once while testing).
+
 ## Open questions
 
 - Show on the lock screen? Assumed no for version 1.
@@ -126,3 +141,7 @@ allowed in the bar (the author didn't rule them out). Light and dark follow the 
   Unpair dialog and its toast, no network, qrencode missing, openssl failing, and the spinner while the key is
   made. The code paths exist; look at them once by hand.
 - The apps.oprimo.dev visual line, when native stops being the goal.
+- Timers read one second ahead of the phone's own (09:21 against 09:20), on the phone and on the computer: the base
+  comes from the Clock's Chronometer; find where the second goes before changing it.
+- A thin dark band can remain under the sheets on gesture navigation.
+

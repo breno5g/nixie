@@ -23,6 +23,12 @@ class Desktop(private val context: Context) {
     @Volatile private var open = false
     private var lastFailure = 0L
 
+    /** Forget the back-off, so the next send dials at once ("Try again"). Network thread only. */
+    fun retryNow() {
+        lastFailure = 0L
+        close()
+    }
+
     fun send(line: String) {
         val pairing = Pairing.load(context) ?: return
         // A write into a connection the desktop already closed can look fine; the reader thread notices, and we redial once.
@@ -48,6 +54,7 @@ class Desktop(private val context: Context) {
         close()
         // Don't hammer a desktop that's off or away: a navigation app updates every second.
         if (SystemClock.elapsedRealtime() - lastFailure < RETRY_MS) return null
+        Status.set(context, Link.CONNECTING)
         for (host in p.hosts) {
             try {
                 val raw = Socket().apply { connect(InetSocketAddress(host, p.port), 3000) }
@@ -62,9 +69,9 @@ class Desktop(private val context: Context) {
             } catch (e: Exception) {
                 // What happened and what to do (the family's writing rules); the exception goes to the log, not the person.
                 android.util.Log.i("Nixie", "connect to $host failed", e)
-                Status.set(context, "Can't reach ${p.name}. Check that both are on the same Wi-Fi, and that the computer's firewall allows port ${p.port}.")
             }
         }
+        Status.set(context, Link.UNREACHABLE)
         lastFailure = SystemClock.elapsedRealtime()
         return null
     }
@@ -76,13 +83,14 @@ class Desktop(private val context: Context) {
             s.inputStream.bufferedReader().forEachLine {
                 if (runCatching { JSONObject(it).getString("type") }.getOrNull() == "welcome") {
                     welcomed = true
-                    Status.set(context, "Connected to $name")
+                    Status.set(context, Link.CONNECTED)
                 }
             }
         } catch (_: IOException) {
         }
         if (socket === s) open = false
-        Status.set(context, if (welcomed) "Waiting for something live" else "$name refused this phone: pair again")
+        // Closed right after the hello: the computer no longer knows this phone's token.
+        Status.set(context, if (welcomed) Link.IDLE else Link.REFUSED)
     }
 
     private fun deviceName() =
@@ -107,8 +115,12 @@ class Desktop(private val context: Context) {
     }
 }
 
-/** One line for the setup screen saying what the connection is doing. */
+/** Where the connection to the paired computer stands; the home screen words it. */
+enum class Link { PAIRED, CONNECTING, CONNECTED, IDLE, UNREACHABLE, REFUSED }
+
 object Status {
-    fun get(context: Context): String = Pairing.prefs(context).getString("status", null) ?: "Not connected yet"
-    fun set(context: Context, text: String) = Pairing.prefs(context).edit().putString("status", text).apply()
+    fun get(context: Context): Link =
+        runCatching { Link.valueOf(Pairing.prefs(context).getString("link", null)!!) }.getOrDefault(Link.PAIRED)
+
+    fun set(context: Context, link: Link) = Pairing.prefs(context).edit().putString("link", link.name).apply()
 }

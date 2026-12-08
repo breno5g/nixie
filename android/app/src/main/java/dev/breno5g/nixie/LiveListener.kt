@@ -71,6 +71,12 @@ class LiveListener : NotificationListenerService() {
         soon()
     }
 
+    /** "Try again": dial now instead of waiting out the back-off. */
+    fun retryNow() {
+        network.execute { desktop.retryNow() }
+        soon()
+    }
+
     /** At most one snapshot every half second: progress bars can update many times a second. */
     private fun soon() {
         if (pending) return
@@ -84,6 +90,9 @@ class LiveListener : NotificationListenerService() {
         sentKeys = live.map { it.key }.toSet()
         val line = "${JSONObject().put("type", "snapshot").put("items", items)}\n"
         network.execute { desktop.send(line) }
+        // The home screen shows exactly what was sent.
+        snapshot = items.toString()
+        watchers.forEach { it() }
     }
 
     private fun isLive(sbn: StatusBarNotification): Boolean {
@@ -164,6 +173,10 @@ class LiveListener : NotificationListenerService() {
     }
 
     companion object {
+        /** The last snapshot's items (JSON), and who wants to hear about the next one; both on the main thread. */
+        var snapshot = "[]"
+        val watchers = mutableSetOf<() -> Unit>()
+
         /** One UI's own live-notification extras, behind the Now Bar. */
         private const val NOW_BAR = "android.ongoingActivityNoti."
 
