@@ -58,14 +58,16 @@ function parseChrono(c) {
     return {base: c.base, down: c.down === true};
 }
 
+/** A base64 image (an app's icon or glyph), or '' when it's too long or isn't base64. */
+const base64 = v => typeof v === 'string' && v.length <= MAX_ICON_CHARS && /^[A-Za-z0-9+/]*={0,2}$/.test(v) ? v : '';
+
 function parseItem(raw) {
     if (!isObject(raw))
         return null;
     const key = str(raw.key, 256);
     if (!key)
         return null;
-    const icon = typeof raw.icon === 'string' && raw.icon.length <= MAX_ICON_CHARS &&
-        /^[A-Za-z0-9+/]*={0,2}$/.test(raw.icon) ? raw.icon : '';
+    const icon = base64(raw.icon);
     return {
         key,
         app: str(raw.app, 100),
@@ -77,6 +79,8 @@ function parseItem(raw) {
         chrono: parseChrono(raw.chrono),
         color: /^#[0-9a-fA-F]{6}$/.test(raw.color) ? raw.color : '',
         icon,
+        // The notification's small icon, a white mask the top bar paints in its own text colour.
+        glyph: base64(raw.glyph),
         posted: Number.isSafeInteger(raw.posted) ? raw.posted : 0,
     };
 }

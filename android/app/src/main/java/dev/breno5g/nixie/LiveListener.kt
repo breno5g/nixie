@@ -3,6 +3,9 @@ package dev.breno5g.nixie
 import android.app.Notification
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -32,6 +35,8 @@ class LiveListener : NotificationListenerService() {
     private val network = Executors.newSingleThreadExecutor()
     private lateinit var desktop: Desktop
     private val icons = HashMap<String, String>()
+    /** Small icons by resource ("pkg/id"): an app re-posts every second while a timer runs, the icon rarely changes. */
+    private val glyphs = HashMap<String, String>()
     private var sentKeys = emptySet<String>()
     private var pending = false
     private val publish = Runnable { pending = false; publish() }
@@ -55,9 +60,10 @@ class LiveListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        onListenerDisconnected()
-        network.shutdown()
+        // NotificationListenerService.onDestroy calls onListenerDisconnected, which closes the connection on [network]:
+        // shut the executor down only after it (the other way round, revoking access crashed the app).
         super.onDestroy()
+        network.shutdown()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -161,6 +167,7 @@ class LiveListener : NotificationListenerService() {
             .put("chrono", chronoOf(n))
             .put("color", if (n.color != Notification.COLOR_DEFAULT) "#%06x".format(n.color and 0xffffff) else "")
             .put("icon", icon(sbn.packageName))
+            .put("glyph", glyph(n))
             .put("posted", sbn.postTime)
     }
 
@@ -211,6 +218,27 @@ class LiveListener : NotificationListenerService() {
             val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
         }.getOrDefault("")
+    }
+
+    /** The notification's small icon as a white mask (48 px PNG), which the desktop paints in its top bar's colour. */
+    private fun glyph(n: Notification): String {
+        val small = n.smallIcon ?: return ""
+        val key = if (small.type == Icon.TYPE_RESOURCE) "${small.resPackage}/${small.resId}" else null
+        key?.let(glyphs::get)?.let { return it }
+        val encoded = runCatching {
+            // Status bars use only the small icon's alpha; white keeps that shape whatever colours the app drew it in.
+            val drawable = small.loadDrawable(this)!!.mutate().apply {
+                setTint(Color.WHITE)
+                setTintMode(PorterDuff.Mode.SRC_IN)
+                setBounds(0, 0, 48, 48)
+            }
+            val bitmap = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
+            drawable.draw(Canvas(bitmap))
+            val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
+        }.getOrDefault("")
+        if (key != null) glyphs[key] = encoded
+        return encoded
     }
 
     companion object {

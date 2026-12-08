@@ -115,4 +115,15 @@ class LogicTest {
         assertNull(Pairing.parse("nixie://pair?h=%3Cscript%3E&p=1&fp=$fp&t=$token"))
         assertNull(Pairing.parse("not a link at all"))
     }
+
+    @Test fun appLanguage() {
+        assertEquals("pt-BR", AppLanguage.resolve("pt"))
+        assertEquals("en", AppLanguage.resolve("en"))
+        assertEquals("en", AppLanguage.resolve("es"))  // no Spanish: English
+        assertTrue(AppLanguage.speaks("pt"))
+        assertFalse(AppLanguage.speaks("es"))
+        assertEquals("Português", AppLanguage.nameOf("pt-BR"))
+        assertEquals("English", AppLanguage.nameOf("en"))
+        assertEquals("Español", AppLanguage.nameOf("es"))
+    }
 }
