@@ -1,0 +1,10 @@
+{
+  "uuid": "ao-vivo@breno5g",
+  "name": "Ao Vivo",
+  "description": "Shows your Android phone's live notifications (deliveries, rides, navigation, timers) in the top bar",
+  "shell-version": [
+    "51"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.ao-vivo",
+  "url": "https://github.com/breno5g/ao-vivo"
+}

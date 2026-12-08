@@ -1,0 +1,120 @@
+# DESIGN.md · Ao Vivo
+
+> If this file and the code disagree, the code wins until the person decides. Note the conflict under Open questions.
+
+## Product
+
+A GNOME Shell extension and an Android app that put the phone's live notifications in the top bar, like
+Live Activities in a Mac's menu bar. Live notifications are a delivery on its way, a ride, navigation, a timer or a
+download. It's used at the desk, on GNOME 51, with a Galaxy S25 Ultra (and a Tab S9+). Main job: a glance at the top
+bar tells how the thing is going, without picking up the phone.
+
+Version 1 surfaces:
+
+- The top-bar indicator and its menu.
+- A preferences page: the display mode, and the pairing QR code (replaces `tools/pair.js`).
+- The phone's setup screen works but isn't designed yet; it comes after the top bar.
+
+## Audience and voice
+
+- The author first, on their desktop (GNOME 51, Wayland). Public repository (assumed, like Corneta and Tray Order).
+- Interface text in English, sentence case; menu items in Title Case, as GNOME's HIG does (carried over from Tray
+  Order).
+- What comes from the phone is shown as the app wrote it, in its own language ("Pedido a caminho").
+
+## Mood
+
+Words: native, glanceable (assumed). Never like:
+
+- something that opens or blinks by itself when an item updates (the author);
+- something wide that crowds the other top-bar items (the author);
+- anything that gives away it's an extension (carried over).
+
+## Brand
+
+None of its own. Design system source: GNOME Shell's stock widgets in the top bar (`PanelMenu.Button`,
+`PopupMenu`, `St`) and libadwaita's in the preferences window. App icons come from the phone, in colour; they're
+allowed in the bar (the author didn't rule them out). Light and dark follow the Shell.
+
+## References
+
+- **iPhone Live Activities in the Mac menu bar** — take: a compact item with the app icon and one short live
+  value; timers ticking seconds ("04:51"); details on click. Avoid: opening or expanding by itself on updates;
+  taking a lot of width.
+- **One UI's Now Bar** (assumed, it's where the data comes from) — take: the same short value and timer the phone
+  shows. Avoid: not discussed.
+- **Corneta, Tray Order** (the author's extensions) — take: native look, English text. Avoid: nothing noted.
+- **apps.oprimo.dev, "Os que eu uso todo dia"** — the author's taste for a solid visual line: cards with a thin
+  border and large radius, app icon tiles, bold name over one muted line cut with "…", an arrow, a cyan accent,
+  Clash Display titles on deep navy. On 2026-12-07 the author chose native for now, so nothing is taken from it yet.
+
+## Constraints
+
+- GNOME Shell 51 on Wayland: extension code only reloads at login, so boards are screenshots of a headless Shell
+  (as in Tray Order).
+- The top bar is shared with tray icons and other indicators: every item has a maximum width and cuts text with "…".
+- Motion: a live timer's label changes every second, worked out on the desktop from the end time the phone sends
+  (no per-second traffic). Nothing else moves.
+- Keyboard and screen reader: stock menu navigation; each item has an accessible name ("iFood, Pedido a caminho").
+
+## Decisions log
+
+- 2026-12-07 — Own Android app and own extension, paired by QR code, pinned TLS, token. Picked by the author over
+  changing KDE Connect and GSConnect.
+- 2026-12-07 — Three top-bar modes, picked in preferences: one item per live activity; only the newest, with the
+  rest in the menu; one icon with a count, everything in the menu. The author wants all three.
+- 2026-12-07 — Never opens or blinks by itself: on an update only the text changes; the menu opens on click. The
+  author's rule.
+- 2026-12-07 — Each item has a maximum width and ends long text with "…". The author's rule.
+- 2026-12-07 — Timers tick seconds in the bar ("04:51"), like the Mac. Picked by the author.
+- 2026-12-07 — A paused timer shows the phone's text ("5 m / Paused") and doesn't tick. Found on the S25: Samsung's
+  Clock sends a stopped timer.
+- 2026-12-07 — Port 51776/tcp opened in ufw for 192.168.0.0/16, like the existing KDE Connect rule. The author
+  approved.
+- 2026-12-07 — DESIGN.md approved by the author.
+- 2026-12-07 — No design tool: the Shell's stock widgets and libadwaita are the design system, so there's nothing
+  to import or draw elsewhere. Boards are screenshots of a headless Shell and of the real preferences window, as in
+  Tray Order.
+- 2026-12-07 — Scope of the first design: the top-bar indicator and its menu (three modes), and the preferences
+  page. The phone's setup screen comes later. The author confirmed.
+- 2026-12-07 — Native for now; apps.oprimo.dev kept as a reference for later. The author's choice.
+- 2026-12-07 — Approved states, with the author's answers: nothing live hides the indicator; "each" shows up to
+  three, then "+N"; clicking a menu row does nothing (rows don't react to the pointer); a phone that leaves takes
+  its items with it after 90 s; a one-time "Pair your phone" notification with Open Settings before the first
+  phone connects.
+- 2026-12-07 — Default mode "each" (one item per activity, like the Mac).
+- 2026-12-07 — The bar value: the timer, else the phone's short text, else the progress ("45%"), else the title;
+  about twelve characters (7.5em), then "…". Numbers use tabular figures so a ticking timer doesn't shake the bar.
+- 2026-12-07 — Menu rows: app icon (32 px), app name (and the phone's, with two phones) over the bold title, the
+  text in up to two lines, and a native progress bar (the Shell's slider look). The corner shows the timer, else
+  the percentage. About eight rows before it scrolls.
+- 2026-12-07 — Order is by when an activity started, newest on top; an update changes its row in place. Apps
+  re-post on every update, so ordering by post time would reshuffle an open menu.
+- 2026-12-07 — Count mode: the phone icon with the number tight beside it — found in the self-check: with the
+  bar's normal spacing they read as two things.
+- 2026-12-07 — The phone icon stands in for a missing or broken app icon, at three quarters of the size — found in
+  the self-check: full size it outweighed the colour icons.
+- 2026-12-07 — Preferences: Top Bar (Show), Phones (connected now), Pair a Phone (QR code folded once a phone has
+  connected, with its addresses, Copy Link and the port/firewall note), Unpair All Phones in red with a
+  confirmation. "No phone connected yet" becomes "No phone connected" after the first phone.
+
+- 2026-12-07 — The bar's chips are updated in place and rebuilt only when the mode or the items with a chip
+  change. Found in real use: with a timer and a Samsung Health walk, the phone re-sends every second and the
+  rebuilt icons blinked. `tests/shots.sh` now checks the icons survive an update.
+
+- 2026-12-07 — A phone that leaves loses its items after about 50 s, when it stops answering TCP keepalive; a
+  phone that only sleeps keeps them. Found in real use: items vanished at times, because the 90 s silence rule
+  waited for re-sends that Android's timers don't make while the phone sleeps. The author's rule ("somem") holds.
+
+- 2026-12-07 — The bar's "short text" is also One UI's Now Bar chip text, and a menu row's text adds the Now
+  Bar's second line ("00:27 · Paused"). Found in real use: Samsung Health's walk has no Chronometer, only its
+  duration as text in the chip, so the bar showed "Walking". The author confirmed the fix.
+
+## Open questions
+
+- Show on the lock screen? Assumed no for version 1.
+- What iFood, Uber and Maps actually send hasn't been seen yet; only Samsung's Clock and Health have.
+- Not rendered in the boards (the preferences run in another process the test can't click or starve): the
+  Unpair dialog and its toast, no network, qrencode missing, openssl failing, and the spinner while the key is
+  made. The code paths exist; look at them once by hand.
+- The apps.oprimo.dev visual line, when native stops being the goal.

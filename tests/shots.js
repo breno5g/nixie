@@ -1,0 +1,242 @@
+// Checks and screenshots of the approved states, inside a headless GNOME Shell.
+// Run through tests/shots.sh, which keeps it away from the running session.
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {ExtensionState, ExtensionType} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
+
+const ROOT = GLib.getenv('AO_VIVO_ROOT');
+const PORT = Number(GLib.getenv('AO_VIVO_PORT'));
+const ICONS = GLib.getenv('AO_VIVO_ICONS');
+const OUT = `${ROOT}/tests/shots`;
+const UUID = 'ao-vivo@breno5g';
+
+
+Gio._promisify(Gio.SocketClient.prototype, 'connect_to_host_async');
+Gio._promisify(Gio.TlsConnection.prototype, 'handshake_async');
+
+let writeAll;
+const say = (...a) => console.log('SHOTS', ...a);
+const sleep = ms => new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+    r();
+    return GLib.SOURCE_REMOVE;
+}));
+
+let failures = 0;
+function check(what, actual, expected) {
+    const ok = JSON.stringify(actual) === JSON.stringify(expected);
+    failures += ok ? 0 : 1;
+    say(ok ? 'PASS' : 'FAIL', what, ok ? '' : `got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+}
+
+async function shot(name, area = 'panel') {
+    await sleep(700);
+    const stream = Gio.File.new_for_path(`${OUT}/${name}.png`).replace(null, false, Gio.FileCreateFlags.NONE, null);
+    const shooter = new Shell.Screenshot();
+    if (area === 'panel')
+        await shooter.screenshot_area(global.stage.width - 700, 0, 700, Main.panel.height, stream);
+    else if (area === 'menu')
+        await shooter.screenshot_area(global.stage.width - 700, 0, 700, 640, stream);
+    else
+        await shooter.screenshot(false, stream);
+    stream.close(null);
+    say('saved', name);
+}
+
+const icon = name => GLib.base64_encode(GLib.file_get_contents(`${ICONS}/${name}.png`)[1]);
+
+/** A fake phone: pins nothing (it's our own server), says hello with the real token, sends snapshots. */
+async function phone(device, identity) {
+    const tcp = await new Gio.SocketClient().connect_to_host_async('127.0.0.1', PORT, null);
+    const tls = Gio.TlsClientConnection.new(tcp, null);
+    tls.connect('accept-certificate', () => true);
+    await Gio.TlsConnection.prototype.handshake_async.call(tls, GLib.PRIORITY_DEFAULT, null);
+    const write = obj => writeAll(tls.get_output_stream(), new TextEncoder().encode(`${JSON.stringify(obj)}\n`));
+    await write({type: 'hello', v: 1, token: identity.token, device});
+    return {
+        send: async items => {
+            await write({type: 'snapshot', items});
+            await sleep(300);
+        },
+        close: () => tls.close(null),
+    };
+}
+
+// Realistic, messy live items, as the phones send them.
+const now = () => Date.now();
+const timer = () => ({key: 'clock', app: 'Clock', icon: icon('clock'), title: 'Timer', text: '5 m / 22:41',
+    chrono: {base: now() + 291_500, down: true}, posted: 1});
+const food = (title = 'Pedido a caminho') => ({key: 'food', app: 'iFood', icon: icon('food'), title,
+    text: 'Nonna Maria Cucina Italiana & Pizzeria · chega entre 22:40 e 22:50', progress: {value: 2, max: 4}, posted: 2});
+const maps = () => ({key: 'maps', app: 'Maps', icon: icon('maps'), title: 'Vire à direita na Av. Deputado Esteves Rodrigues',
+    short: '350 m', text: 'Chegada 22:58 · 12 min', progress: {value: 35, max: 100}, posted: 3});
+const extra = () => [
+    {key: 'ride', app: 'Uber', icon: icon('ride'), title: 'Motorista a caminho', text: 'Toyota Corolla prata · ABC1D23',
+        progress: {indeterminate: true}},
+    {key: 'files', app: 'Chrome', icon: icon('files'), title: 'relatorio-anual-2026-versao-final-revisada.pdf',
+        text: '12,4 MB de 27,5 MB', progress: {value: 45, max: 100}},
+    {key: 'health', app: 'Samsung Health', icon: icon('health'), title: 'Corrida ao ar livre', text: '2,41 km · 6\'12"/km',
+        chrono: {base: now() - 935_000, down: false}},
+    {key: 'drive', app: 'Drive', icon: icon('drive'), title: 'Enviando 3 arquivos', text: '', progress: {value: 7, max: 10}},
+    {key: 'voice', app: 'Voice Recorder', icon: icon('voice'), title: 'Gravando', text: 'Reunião de planejamento',
+        chrono: {base: now() - 64_000, down: false}},
+];
+
+async function main() {
+    await sleep(1500);
+    Main.overview.hide();
+    const manager = Main.extensionManager;
+    await manager.loadExtension(manager.createExtensionObject(UUID, Gio.File.new_for_path(`${ROOT}/extension/${UUID}`),
+        ExtensionType.PER_USER));
+    manager.enableExtension(UUID);
+    for (let i = 0; i < 50 && !manager.lookup(UUID).stateObj?._server; i++)
+        await sleep(100);
+    const ext = manager.lookup(UUID);
+    say('loaded', ext.state === ExtensionState.ACTIVE ? 'active' : `state ${ext.state} ${ext.error ?? ''}`);
+    const settings = ext.stateObj._settings;
+    const indicator = Main.panel.statusArea[UUID];
+    // Any error while showing items would otherwise only close the phone's connection.
+    const setItems = indicator.setItems.bind(indicator);
+    indicator.setItems = items => {
+        try {
+            setItems(items);
+        } catch (e) {
+            failures++;
+            logError(e, 'SHOTS FAIL setItems threw');
+            throw e;
+        }
+    };
+    const {loadIdentity} = await import(`file://${ROOT}/extension/${UUID}/pairing.js`);
+    ({writeAll} = await import(`file://${ROOT}/extension/${UUID}/server.js`));
+    const identity = await loadIdentity();
+
+    check('nothing live: hidden', indicator.visible, false);
+    await shot('00-hint-notification', 'full');
+    check('the hint is shown once', settings.get_boolean('pair-hint-shown'), true);
+    // Nobody is there to let the banner time out; it would cover the windows in later boards.
+    ext.stateObj._notificationSource?.destroy();
+
+    manager.openExtensionPrefs(UUID, '', {});
+    await sleep(5000);
+    await shot('20-prefs-first-time', 'full');
+
+    // Default: three activities on the S25.
+    const s25 = await phone('Breno\'s S25 Ultra', identity);
+    await s25.send([timer(), food(), maps()]);
+    check('visible with items', indicator.visible, true);
+    check('each: three chips', indicator._chips.length, 3);
+    const chip = key => indicator._chips.find(c => c.item.key === key)._value.text;
+    check('same start: the latest posted first', indicator._chips.map(c => c.item.key), ['maps', 'food', 'clock']);
+    const first = chip('clock');
+    await sleep(1100);
+    check('the timer ticks', chip('clock') !== first && /^0\d:\d\d$/.test(chip('clock')), true);
+    check('short text and progress values', [chip('maps'), chip('food')], ['350 m', '50%']);
+    check('phone listed for the preferences', settings.get_strv('connected'), ['Breno\'s S25 Ultra']);
+    await shot('01-bar-each');
+    await shot('21-prefs-phone-connected', 'full');
+
+    indicator.menu.open(false);
+    await shot('02-menu', 'menu');
+    // An update while the menu is open changes the row in place: same row, same order.
+    const rowBefore = indicator._rows.get('food').actor;
+    const iconsBefore = new Map(indicator._chips.map(c => [c.item.key, c._icon]));
+    await s25.send([timer(), food('Pedido saiu para entrega'), maps()]);
+    check('update in place', indicator._rows.get('food').actor === rowBefore, true);
+    check('the bar keeps its icons on an update (no blink)', indicator._chips.map(c => c._icon === iconsBefore.get(c.item.key)), [true, true, true]);
+    check('order is by start, not by update', [...indicator._list.get_children()].map(a => a === rowBefore), [false, true, false]);
+    check('the timer ticks in the menu too', /^0\d:\d\d$/.test(indicator._rows.get('clock')._time.text), true);
+    check('menu stays open', indicator.menu.isOpen, true);
+    indicator.menu.close(false);
+
+    settings.set_string('mode', 'newest');
+    await sleep(300);
+    check('newest: one chip and +2', [indicator._chips.length, indicator._box.get_last_child().text], [1, '+2']);
+    await shot('03-bar-newest');
+    settings.set_string('mode', 'count');
+    await sleep(300);
+    check('count: icon and 3', indicator._box.get_last_child().text, '3');
+    await shot('04-bar-count');
+    settings.set_string('mode', 'each');
+
+    // Many: eight activities.
+    const many = [timer(), food(), maps(), ...extra()];
+    await s25.send(many);
+    check('each: three chips and +5', [indicator._chips.length, indicator._box.get_last_child().text], [3, '+5']);
+    await shot('05-bar-many');
+    indicator.menu.open(false);
+    await shot('06-menu-many', 'menu');
+    indicator.menu.close(false);
+
+    // Long text, alone.
+    const long = {key: 'long', app: 'iFood Restaurantes e Mercados', icon: icon('food'),
+        title: 'Pedido a caminho · Nonna Maria Cucina Italiana & Pizzeria Forno a Lenha',
+        short: 'Chega em 12 min', text: 'Seu pedido saiu do restaurante às 22:31 com o entregador Maria Fernanda de Albuquerque Santos, '.repeat(3),
+        progress: {value: 3, max: 4}};
+    await s25.send([long]);
+    check('one item: no +N', [indicator._chips.length, indicator._tail.visible], [1, false]);
+    await shot('07-bar-one-long');
+    indicator.menu.open(false);
+    await shot('08-menu-long', 'menu');
+    indicator.menu.close(false);
+
+    // Missing fields, a broken icon, a paused timer, progress without a percentage, an ended countdown.
+    await s25.send([
+        {key: 'bare', app: 'Some App'},
+        {key: 'broken', app: 'Broken Icon', icon: 'AAAA', title: 'Icon that isn\'t a PNG'},
+        {key: 'paused', app: 'Clock', icon: icon('clock'), title: 'Timer', text: '5 m / Paused'},
+        {key: 'ride', app: 'Uber', icon: icon('ride'), title: 'Procurando motorista', progress: {indeterminate: true}},
+        {key: 'ended', app: 'Clock', icon: icon('clock'), title: 'Timer', text: '1 m / 22:30', chrono: {base: now() - 4000, down: true}},
+    ]);
+    check('ended countdown waits at zero', indicator._rows.get('ended')._time.text, '00:00');
+    check('no title: the app name', indicator._rows.get('bare')._title.text, 'Some App');
+    indicator.menu.open(false);
+    await shot('09-menu-edge-cases', 'menu');
+    indicator.menu.close(false);
+
+    // Two phones: the phone's name shows in each row.
+    const tab = await phone('Galaxy Tab S9+ do escritório da Maria Fernanda', identity);
+    await s25.send([timer(), food()]);
+    await tab.send([{key: 'tab-files', app: 'Chrome', icon: icon('files'), title: 'fotos-viagem-2026.zip',
+        text: '640 MB de 1,2 GB', progress: {value: 53, max: 100}}]);
+    check('two phones listed', settings.get_strv('connected').length, 2);
+    indicator.menu.open(false);
+    await shot('10-menu-two-phones', 'menu');
+    indicator.menu.close(false);
+    await shot('22-prefs-two-phones', 'full');
+
+    // The phones leave: everything goes, and the indicator hides.
+    tab.close();
+    s25.close();
+    await sleep(800);
+    check('phones gone: hidden', indicator.visible, false);
+    check('phones gone: none listed', settings.get_strv('connected'), []);
+    await shot('11-bar-empty');
+
+    settings.set_string('status', 'off');
+    await shot('23-prefs-off', 'full');
+    settings.set_string('status', 'Ao Vivo isn\'t running: port 51776 is in use by another program');
+    await shot('24-prefs-port-in-use', 'full');
+    settings.set_string('status', '');
+
+    // Returning: a phone has connected before, so the QR code starts folded.
+    for (const actor of global.get_window_actors()) {
+        if (actor.meta_window.get_wm_class()?.includes('Extensions'))
+            actor.meta_window.delete(global.get_current_time());
+    }
+    await sleep(1500);
+    manager.openExtensionPrefs(UUID, '', {});
+    await sleep(4000);
+    await shot('25-prefs-returning', 'full');
+
+    say(failures ? `${failures} FAILED` : 'all checks passed');
+}
+
+export const METRICS = {};
+export async function run() {
+    try {
+        await main();
+    } catch (e) {
+        logError(e, 'SHOTS failed');
+    }
+}

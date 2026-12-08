@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ao-vivo" path="/org/gnome/shell/extensions/ao-vivo/">
+    <key name="mode" type="s">
+      <choices>
+        <choice value="each"/>
+        <choice value="newest"/>
+        <choice value="count"/>
+      </choices>
+      <default>'each'</default>
+      <summary>How the top bar shows live activities</summary>
+      <description>each: up to three, then +N; newest: the most recent, then +N; count: one icon with a count.</description>
+    </key>
+    <!-- Written by the extension so the preferences window (another process) can show them. -->
+    <key name="connected" type="as">
+      <default>[]</default>
+      <summary>Phones connected right now</summary>
+    </key>
+    <key name="ever-connected" type="b">
+      <default>false</default>
+      <summary>Whether a phone has ever connected</summary>
+    </key>
+    <key name="status" type="s">
+      <default>''</default>
+      <summary>Empty while running, "off" when turned off, else why it couldn't start</summary>
+    </key>
+    <key name="unpair-count" type="i">
+      <default>0</default>
+      <summary>Bumped by the preferences after Unpair All Phones, so the extension loads the new token</summary>
+    </key>
+    <key name="pair-hint-shown" type="b">
+      <default>false</default>
+      <summary>Whether the one-time "Pair your phone" notification was shown</summary>
+    </key>
+  </schema>
+</schemalist>

@@ -1,0 +1,172 @@
+package dev.breno5g.aovivo
+
+import android.app.Notification
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Base64
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Chronometer
+import android.widget.FrameLayout
+import android.widget.RemoteViews
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
+
+/**
+ * Sends the desktop a snapshot of every live notification whenever one changes. Nothing is sent in between:
+ * the desktop learns the phone is still there from TCP keepalive, which works while the phone sleeps.
+ */
+class LiveListener : NotificationListenerService() {
+    private val main = Handler(Looper.getMainLooper())
+    private val network = Executors.newSingleThreadExecutor()
+    private lateinit var desktop: Desktop
+    private val icons = HashMap<String, String>()
+    private var sentKeys = emptySet<String>()
+    private var pending = false
+    private val publish = Runnable { pending = false; publish() }
+
+    override fun onCreate() {
+        super.onCreate()
+        desktop = Desktop(this)
+    }
+
+    override fun onListenerConnected() {
+        instance = this
+        soon()
+    }
+
+    override fun onListenerDisconnected() {
+        instance = null
+        main.removeCallbacksAndMessages(null)
+        pending = false
+        network.execute { desktop.close() }
+    }
+
+    override fun onDestroy() {
+        onListenerDisconnected()
+        network.shutdown()
+        super.onDestroy()
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.key in sentKeys || isLive(sbn)) soon()
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.key in sentKeys) soon()
+    }
+
+    /** Called after pairing with another desktop. */
+    fun repaired() {
+        network.execute { desktop.close() }
+        soon()
+    }
+
+    /** At most one snapshot every half second: progress bars can update many times a second. */
+    private fun soon() {
+        if (pending) return
+        pending = true
+        main.postDelayed(publish, 500)
+    }
+
+    private fun publish() {
+        val live = runCatching { activeNotifications }.getOrNull().orEmpty().filter(::isLive)
+        val items = JSONArray(live.map(::item))
+        sentKeys = live.map { it.key }.toSet()
+        val line = "${JSONObject().put("type", "snapshot").put("items", items)}\n"
+        network.execute { desktop.send(line) }
+    }
+
+    private fun isLive(sbn: StatusBarNotification): Boolean {
+        val n = sbn.notification
+        val e = n.extras
+        val hasChrono = e.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) || e.containsKey(NOW_BAR + "chronometerRemoteView")
+        return Live.isLive(sbn.packageName, packageName, n.flags, n.category, progressOf(n) != null, hasChrono, e.containsKey(NOW_BAR + "style"))
+    }
+
+    private fun item(sbn: StatusBarNotification): JSONObject {
+        val n = sbn.notification
+        val e = n.extras
+        return JSONObject()
+            .put("key", sbn.key)
+            .put("pkg", sbn.packageName)
+            .put("app", label(sbn.packageName))
+            .put("title", text(e, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_TITLE, NOW_BAR + "nowbarPrimaryInfo"))
+            // One UI's second line ("Paused", "5 m / 22:41") goes after the app's own text (Samsung Health: "00:27").
+            .put("text", Live.joinText(text(e, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT), text(e, NOW_BAR + "secondaryInfo")))
+            // What the status chip shows: Android 16's short text, or the Now Bar chip's (Samsung Health's duration).
+            .put("short", (if (Build.VERSION.SDK_INT >= 36) n.shortCriticalText else null) ?: text(e, NOW_BAR + "chipExpandedText"))
+            .put("progress", progressOf(n))
+            .put("chrono", chronoOf(n))
+            .put("color", if (n.color != Notification.COLOR_DEFAULT) "#%06x".format(n.color and 0xffffff) else "")
+            .put("icon", icon(sbn.packageName))
+            .put("posted", sbn.postTime)
+    }
+
+    private fun progressOf(n: Notification): JSONObject? {
+        if (n.extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return JSONObject().put("indeterminate", true)
+        var value = n.extras.getInt(Notification.EXTRA_PROGRESS)
+        var max = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX)
+        // Android 16's ProgressStyle (Live Updates) measures progress in segments; the builder knows the total.
+        if (Build.VERSION.SDK_INT >= 36 && n.extras.getString(Notification.EXTRA_TEMPLATE) == Notification.ProgressStyle::class.java.name) {
+            runCatching { Notification.Builder.recoverBuilder(this, n).style as? Notification.ProgressStyle }.getOrNull()?.let {
+                value = it.progress
+                max = it.progressMax
+            }
+        }
+        return if (max > 0) JSONObject().put("value", value).put("max", max) else null
+    }
+
+    /** The first of these extras that has text. */
+    private fun text(e: Bundle, vararg keys: String) =
+        keys.firstNotNullOfOrNull { e.getCharSequence(it)?.toString()?.takeIf(String::isNotBlank) } ?: ""
+
+    /** When the timer started (or ends, counting down), as wall-clock ms, so the desktop can tick it on its own. */
+    private fun chronoOf(n: Notification): JSONObject? {
+        if (n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.`when` > 0)
+            return JSONObject().put("base", n.`when`).put("down", n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        // One UI keeps the Now Bar timer in a layout of its own (the Clock app's timer, for one): build it and read the Chronometer.
+        val views = n.extras.getParcelable(NOW_BAR + "chronometerRemoteView", RemoteViews::class.java) ?: return null
+        val chronometer = runCatching { find(views.apply(this, FrameLayout(this))) }.getOrNull() ?: return null
+        // A paused timer is a stopped Chronometer showing a frozen value its base doesn't explain; the text says "Paused".
+        val shown = Live.clockSeconds(chronometer.text) ?: return null
+        if (kotlin.math.abs(shown - kotlin.math.abs(SystemClock.elapsedRealtime() - chronometer.base) / 1000) > 2) return null
+        val base = System.currentTimeMillis() - SystemClock.elapsedRealtime() + chronometer.base
+        return JSONObject().put("base", base).put("down", chronometer.isCountDown)
+    }
+
+    private fun find(view: View): Chronometer? = view as? Chronometer
+        ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { find(group.getChildAt(it)) } }
+
+    private fun label(pkg: String) = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault(pkg)
+
+    /** The app's launcher icon as a 96 px PNG, encoded once per app. */
+    private fun icon(pkg: String) = icons.getOrPut(pkg) {
+        runCatching {
+            val drawable = packageManager.getApplicationIcon(pkg)
+            val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            drawable.setBounds(0, 0, 96, 96)
+            drawable.draw(Canvas(bitmap))
+            val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
+        }.getOrDefault("")
+    }
+
+    companion object {
+        /** One UI's own live-notification extras, behind the Now Bar. */
+        private const val NOW_BAR = "android.ongoingActivityNoti."
+
+        @Volatile var instance: LiveListener? = null
+    }
+}
