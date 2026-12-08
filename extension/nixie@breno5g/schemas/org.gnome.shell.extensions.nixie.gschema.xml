@@ -11,6 +11,15 @@
       <summary>How the top bar shows live activities</summary>
       <description>each: up to three, then +N; newest: the most recent, then +N; count: one icon with a count.</description>
     </key>
+    <key name="bar-icons" type="s">
+      <choices>
+        <choice value="simple"/>
+        <choice value="original"/>
+      </choices>
+      <default>'simple'</default>
+      <summary>Which app icons the top bar shows</summary>
+      <description>simple: each app's notification icon in the top bar's own colour, like the other icons there; original: each app's own icon, in colour.</description>
+    </key>
     <!-- Written by the extension so the preferences window (another process) can show them. -->
     <key name="connected" type="as">
       <default>[]</default>

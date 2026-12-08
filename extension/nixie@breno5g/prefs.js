@@ -11,6 +11,8 @@ import {PORT} from './protocol.js';
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_async');
 
 const MODE_NAMES = ['Each activity', 'Newest activity', 'Icon and count'];
+const ICON_STYLES = ['simple', 'original'];
+const ICON_STYLE_NAMES = ['Simplified', 'Original'];
 const QR_SIZE = 220;
 
 /** The QR code for `link` as a texture, drawn by qrencode. */
@@ -45,6 +47,12 @@ export default class NixiePreferences extends ExtensionPreferences {
         mode.selected = Math.max(0, MODES.indexOf(settings.get_string('mode')));
         mode.connect('notify::selected', () => settings.set_string('mode', MODES[mode.selected]));
         topBar.add(mode);
+        // Simplified match GNOME's top bar; the apps' own colours suit hosts whose trays are in colour.
+        const icons = new Adw.ComboRow({title: 'App Icons', subtitle: 'Simplified ones match the other icons in the top bar',
+            model: Gtk.StringList.new(ICON_STYLE_NAMES)});
+        icons.selected = Math.max(0, ICON_STYLES.indexOf(settings.get_string('bar-icons')));
+        icons.connect('notify::selected', () => settings.set_string('bar-icons', ICON_STYLES[icons.selected]));
+        topBar.add(icons);
         page.add(topBar);
 
         // Phones connected now (the extension writes them to the settings)
@@ -163,6 +171,7 @@ export default class NixiePreferences extends ExtensionPreferences {
         settings.connect('changed::status', showStatus);
         settings.connect('changed::connected', showPhones);
         settings.connect('changed::mode', () => (mode.selected = Math.max(0, MODES.indexOf(settings.get_string('mode')))));
+        settings.connect('changed::bar-icons', () => (icons.selected = Math.max(0, ICON_STYLES.indexOf(settings.get_string('bar-icons')))));
         showStatus();
         showPhones();
         showPairing();

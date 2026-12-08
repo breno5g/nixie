@@ -35,7 +35,7 @@ Words: native, glanceable (assumed). Never like:
 The Graticule family's (~/Development/projects/design-system): its strip in the top bar and live cards in the menu,
 its tokens and controls in the phone app. GNOME Shell's stock widgets (`PanelMenu.Button`, `PopupMenu`, `St`) and
 libadwaita's in the preferences window carry them. Icons come from the phone: in the bar, each app's notification
-small icon in the bar's own colour; in the menu, the app's launcher icon in colour. Light and dark follow the Shell.
+small icon in the bar's own colour (or, by preference, its own icon in colour); in the menu, the app's launcher icon in colour. Light and dark follow the Shell.
 
 ## References
 
@@ -166,6 +166,11 @@ small icon in the bar's own colour; in the menu, the app's launcher icon in colo
   back after the screen is recreated. Before Android 13 the sheet shows only Theme. Forget stays at the bottom of home.
   All the phone app's text moved to string resources, with a Portuguese (Brazil) translation (the family's brief: English
   first, with Portuguese). Checked on the S25: Português and Claro applied, sheet reopened, back to System, no crash.
+
+- 2026-12-08 — The top bar's app icons are a preference (Top Bar › App Icons): Simplified, the default (each app's
+  notification icon in the bar's colour, like GNOME's other icons), or Original (each app's own icon in colour, as the
+  cards show it). The author's reason: Nixie will reach Windows and other desktops, whose trays show icons in colour.
+  The headless boards check both styles, dark and light (14-bar-original, 15-bar-original-light).
 
 ## Open questions
 
