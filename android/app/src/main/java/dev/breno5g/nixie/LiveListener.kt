@@ -55,9 +55,10 @@ class LiveListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        onListenerDisconnected()
-        network.shutdown()
+        // NotificationListenerService.onDestroy calls onListenerDisconnected, which closes the connection on [network]:
+        // shut the executor down only after it (the other way round, revoking access crashed the app).
         super.onDestroy()
+        network.shutdown()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
