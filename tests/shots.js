@@ -142,6 +142,13 @@ async function main() {
     check('phone listed for the preferences', settings.get_strv('connected'), ['Breno\'s S25 Ultra']);
     check('the bar paints each glyph in its text colour', indicator._segments.map(tinted), [true, true, true]);
     await shot('01-bar-each');
+    settings.set_string('bar-icons', 'original');
+    await sleep(300);
+    check("original: the apps' own icons, untinted", indicator._segments.map(c => Boolean(c._icon.gicon) && !c._icon.get_effect('nixie-tint')), [true, true, true]);
+    await shot('14-bar-original');
+    settings.set_string('bar-icons', 'simple');
+    await sleep(300);
+    check('simple again: tinted glyphs', indicator._segments.map(tinted), [true, true, true]);
     await shot('21-prefs-phone-connected', 'full');
 
     indicator.menu.open(false);
@@ -213,6 +220,11 @@ async function main() {
     indicator.menu.close(false);
     await shot('13-bar-light');
     check('light bar: the glyphs follow its dark text', indicator._segments.map(tinted), [true, true, true]);
+    settings.set_string('bar-icons', 'original');
+    await sleep(300);
+    await shot('15-bar-original-light');
+    settings.set_string('bar-icons', 'simple');
+    await sleep(300);
     indicator.menu.open(false);
     indicator.menu.close(false);
     iface.set_string('color-scheme', 'default');
