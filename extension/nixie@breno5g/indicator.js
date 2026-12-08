@@ -42,11 +42,13 @@ function appIcon(item, size, styleClass = '') {
 }
 
 /**
- * In the top bar: the notification's small icon in the bar's own text colour, like every other icon there, or the
- * phone icon. The phone sends it as a white mask; the effect tints it with whatever colour the bar gives its text
- * (light or dark style, hover, open menu).
+ * In the top bar, as the preferences say: "simple", the notification's small icon in the bar's own text colour, like
+ * every other icon there (the phone sends it as a white mask; the effect tints it with whatever colour the bar gives its
+ * text: light or dark style, hover, open menu); "original", the app's own icon in colour. Else the phone icon.
  */
-function barIcon(item) {
+function barIcon(item, style) {
+    if (style === 'original')
+        return appIcon(item, 16, 'nixie-segment-icon');
     const gicon = imageFor(item.glyph);
     const icon = new St.Icon({style_class: 'nixie-segment-icon', icon_size: 16, ...gicon ? {gicon} : {icon_name: FALLBACK_ICON}});
     if (gicon) {
@@ -96,18 +98,20 @@ class Value {
 
 /** One activity in the top-bar strip: app icon and its value. */
 class Segment {
-    constructor(item) {
+    constructor(item, iconStyle) {
+        this._iconStyle = iconStyle;
         this.actor = new St.BoxLayout({style_class: 'nixie-segment'});
         this._value = new Value(14, 'nixie-bar-value');
         this.actor.add_child(this._value.actor);
         this.update(item);
     }
 
-    /** A new icon only when the app's glyph changed: a fresh St.Icon is blank until it loads, which reads as a blink. */
+    /** A new icon only when the app's icon changed: a fresh St.Icon is blank until it loads, which reads as a blink. */
     update(item) {
-        if (this.item?.glyph !== item.glyph || !this._icon) {
+        const image = it => (this._iconStyle === 'original' ? it?.icon : it?.glyph);
+        if (image(this.item) !== image(item) || !this._icon) {
             this._icon?.destroy();
-            this._icon = barIcon(item);
+            this._icon = barIcon(item, this._iconStyle);
             this.actor.insert_child_at_index(this._icon, 0);
         }
         this.item = item;
@@ -204,7 +208,7 @@ class LiveIndicator extends PanelMenu.Button {
         this._followScheme();
 
         this.visible = false;
-        settings.connectObject('changed::mode', () => this._renderBar(), this);
+        settings.connectObject('changed::mode', () => this._renderBar(), 'changed::bar-icons', () => this._renderBar(), this);
     }
 
     _followScheme() {
@@ -226,15 +230,16 @@ class LiveIndicator extends PanelMenu.Button {
         this._tick();
     }
 
-    /** Rebuilt only when the mode or the activities with a segment change; phones re-send every second. */
+    /** Rebuilt only when the mode, the icon style or the activities with a segment change; phones re-send every second. */
     _renderBar() {
         const mode = this._settings.get_string('mode');
+        const iconStyle = this._settings.get_string('bar-icons');
         const {shown, more} = inBar(this._items, mode);
-        const layout = [mode, ...shown.map(item => item.key)].join('\n');
+        const layout = [mode, iconStyle, ...shown.map(item => item.key)].join('\n');
         if (layout !== this._layout) {
             this._layout = layout;
             this._box.destroy_all_children();
-            this._segments = shown.map(item => new Segment(item));
+            this._segments = shown.map(item => new Segment(item, iconStyle));
             this._segments.forEach((segment, i) => {
                 if (i > 0)
                     this._box.add_child(new St.Widget({style_class: 'nixie-divider', y_align: Clutter.ActorAlign.CENTER}));

@@ -36,6 +36,10 @@ It follows the Shell's light style too:
 
 <img src="docs/screenshots/bar-light.png" width="470" alt="The same strip on a light top bar">
 
+Prefer each app's own icon, in colour? Pick **Original** under Preferences › App Icons:
+
+<img src="docs/screenshots/bar-original.png" width="470" alt="The same strip with each app's colour icon">
+
 Timers tick on the desktop, worked out from the end time the phone sends, so a running timer costs no traffic.
 Nothing opens or blinks by itself: an update only changes the value.
 
@@ -57,9 +61,9 @@ can't be reached, or Android may pause the app). Settings pick the theme and the
 
 ### Preferences
 
-<img src="docs/screenshots/prefs.png" width="556" alt="Preferences: what the top bar shows, two connected phones, and pairing">
+<img src="docs/screenshots/prefs.png" width="556" alt="Preferences: what the top bar shows and with which icons, two connected phones, and pairing">
 
-Choose the top bar's mode, see which phones are connected, and pair a new one with a QR code.
+Choose the top bar's mode and its icons, see which phones are connected, and pair a new one with a QR code.
 
 ## What counts as live
 
