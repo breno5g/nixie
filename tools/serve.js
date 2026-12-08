@@ -1,9 +1,9 @@
 // Runs the extension's server outside GNOME Shell and prints what the phone sends. Run with: gjs -m tools/serve.js
 // For trying the phone side without logging out; stop the extension first or the port is taken.
 import GLib from 'gi://GLib';
-import {loadIdentity} from '../extension/ao-vivo@breno5g/pairing.js';
-import {PORT} from '../extension/ao-vivo@breno5g/protocol.js';
-import {Server} from '../extension/ao-vivo@breno5g/server.js';
+import {loadIdentity} from '../extension/nixie@breno5g/pairing.js';
+import {PORT} from '../extension/nixie@breno5g/protocol.js';
+import {Server} from '../extension/nixie@breno5g/server.js';
 
 const server = new Server({
     ...await loadIdentity(),

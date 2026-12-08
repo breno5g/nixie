@@ -23,7 +23,7 @@ async function qrTexture(link) {
     return Gdk.Texture.new_from_bytes(stdout);
 }
 
-export default class AoVivoPreferences extends ExtensionPreferences {
+export default class NixiePreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window.set_default_size(560, 820);
@@ -35,7 +35,7 @@ export default class AoVivoPreferences extends ExtensionPreferences {
         page.banner = banner;
         const showStatus = () => {
             const status = settings.get_string('status');
-            banner.title = status === 'off' ? 'Ao Vivo is turned off. Turn it on in Extensions to connect phones.' : status;
+            banner.title = status === 'off' ? 'Nixie is turned off. Turn it on in Extensions to connect phones.' : status;
             banner.revealed = status !== '';
         };
 
@@ -64,10 +64,10 @@ export default class AoVivoPreferences extends ExtensionPreferences {
                 : settings.get_boolean('ever-connected') ? 'No phone connected' : 'No phone connected yet';
         };
 
-        // Pairing: a QR code the phone's camera opens in the Ao Vivo app
+        // Pairing: a QR code the phone's camera opens in the Nixie app
         const pairing = new Adw.PreferencesGroup({
             title: 'Pair a Phone',
-            description: 'Scan with your phone\'s camera. The Ao Vivo app must be installed.',
+            description: 'Scan with your phone\'s camera. The Nixie app must be installed.',
         });
         const expander = new Adw.ExpanderRow({title: 'Pairing QR Code', expanded: !settings.get_boolean('ever-connected')});
         const content = new Gtk.Box({

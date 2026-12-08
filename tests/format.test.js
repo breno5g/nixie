@@ -1,5 +1,6 @@
 // Run with: gjs -m tests/format.test.js
-import {barValue, clock, inBar, percent, spoken, ticks} from '../extension/ao-vivo@breno5g/format.js';
+import {barValue, cardValue, clock, inBar, numberParts, percent, spoken, ticks} from '../extension/nixie@breno5g/format.js';
+import {columns} from '../extension/nixie@breno5g/glyphs.js';
 
 const eq = (actual, expected, what) => {
     if (JSON.stringify(actual) !== JSON.stringify(expected))
@@ -38,5 +39,19 @@ eq(inBar(five, 'bogus').shown.length, 3, 'unknown mode falls back to each');
 eq(ticks([ifood, maps]), false, 'no timer, no tick');
 eq(ticks([ifood, timer]), true, 'a timer ticks');
 eq(spoken(timer, now), 'Clock, Timer, 5 m / 22:08, 04:51', 'spoken');
+
+eq(numberParts('350 m'), {number: '350', unit: 'm'}, 'number with unit');
+eq(numberParts('04:51'), {number: '04:51', unit: ''}, 'time');
+eq(numberParts('50%'), {number: '50%', unit: ''}, 'percent');
+eq(numberParts('Chega em 12 min'), null, 'words stay text');
+eq(numberParts(''), null, 'empty');
+eq(cardValue(timer, now), '04:51', 'card: timer');
+eq(cardValue(maps, now), '350 m', 'card: numeric short text');
+eq(cardValue(ifood, now), '50%', 'card: progress');
+eq(cardValue(plain, now), null, 'card: no number, no value line');
+eq(cardValue({...ifood, short: 'Chega em 12 min'}, now), '50%', 'card: wordy short text falls back to progress');
+
+eq(columns('04:51'), 5 + 5 + 1 + 5 + 5 + 4, 'dot columns: glyphs plus one gap between each');
+eq(columns(''), 0, 'no dots');
 
 print('format: ok');

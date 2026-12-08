@@ -12,7 +12,7 @@ chmod 700 "$tmp" "$tmp/runtime"
 echo "user-db:user" > "$tmp/profile"
 real_enabled=$(gsettings get org.gnome.shell enabled-extensions)
 
-glib-compile-schemas --strict "$root/extension/ao-vivo@breno5g/schemas"
+glib-compile-schemas --strict "$root/extension/nixie@breno5g/schemas"
 # Stand-in app icons (a letter on a colour), as the phone would send them: 96 px PNGs.
 mkdir -p "$tmp/icons"
 for spec in clock:#3d7fd9:C food:#e53935:F maps:#2e9d5b:M ride:#111111:R files:#f29900:D health:#00a3a3:H drive:#7b5cd6:G voice:#c2185b:V; do
@@ -29,11 +29,11 @@ rm -f "$root/tests/shots"/*.png
 env DCONF_PROFILE="$tmp/profile" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" \
     XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" XDG_RUNTIME_DIR="$tmp/runtime" \
     XDG_DATA_DIRS="$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
-    G_MESSAGES_DEBUG="${G_MESSAGES_DEBUG:-}" AO_VIVO_ROOT="$root" AO_VIVO_PORT=51790 AO_VIVO_ICONS="$tmp/icons" \
+    G_MESSAGES_DEBUG="${G_MESSAGES_DEBUG:-}" NIXIE_ROOT="$root" NIXIE_PORT=51790 NIXIE_ICONS="$tmp/icons" \
     timeout 180 dbus-run-session -- gnome-shell --headless --no-x11 --virtual-monitor 1280x800 \
     --automation-script="$root/tests/shots.js" > "$root/tests/shots/shell.log" 2>&1 || true
 
-grep -E 'SHOTS|JS ERROR|Ao Vivo|ao-vivo@' "$root/tests/shots/shell.log" || true
+grep -E 'SHOTS|JS ERROR|Nixie|nixie@' "$root/tests/shots/shell.log" || true
 if [ "$(gsettings get org.gnome.shell enabled-extensions)" != "$real_enabled" ]; then
     echo "The test changed the real session's enabled extensions! Was: $real_enabled" >&2
     exit 2

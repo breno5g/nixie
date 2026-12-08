@@ -6,11 +6,11 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ExtensionState, ExtensionType} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
-const ROOT = GLib.getenv('AO_VIVO_ROOT');
-const PORT = Number(GLib.getenv('AO_VIVO_PORT'));
-const ICONS = GLib.getenv('AO_VIVO_ICONS');
+const ROOT = GLib.getenv('NIXIE_ROOT');
+const PORT = Number(GLib.getenv('NIXIE_PORT'));
+const ICONS = GLib.getenv('NIXIE_ICONS');
 const OUT = `${ROOT}/tests/shots`;
-const UUID = 'ao-vivo@breno5g';
+const UUID = 'nixie@breno5g';
 
 
 Gio._promisify(Gio.SocketClient.prototype, 'connect_to_host_async');
@@ -125,9 +125,9 @@ async function main() {
     const s25 = await phone('Breno\'s S25 Ultra', identity);
     await s25.send([timer(), food(), maps()]);
     check('visible with items', indicator.visible, true);
-    check('each: three chips', indicator._chips.length, 3);
-    const chip = key => indicator._chips.find(c => c.item.key === key)._value.text;
-    check('same start: the latest posted first', indicator._chips.map(c => c.item.key), ['maps', 'food', 'clock']);
+    check('each: three segments in one strip', indicator._segments.length, 3);
+    const chip = key => indicator._segments.find(c => c.item.key === key).valueText;
+    check('same start: the latest posted first', indicator._segments.map(c => c.item.key), ['maps', 'food', 'clock']);
     const first = chip('clock');
     await sleep(1100);
     check('the timer ticks', chip('clock') !== first && /^0\d:\d\d$/.test(chip('clock')), true);
@@ -139,30 +139,30 @@ async function main() {
     indicator.menu.open(false);
     await shot('02-menu', 'menu');
     // An update while the menu is open changes the row in place: same row, same order.
-    const rowBefore = indicator._rows.get('food').actor;
-    const iconsBefore = new Map(indicator._chips.map(c => [c.item.key, c._icon]));
+    const rowBefore = indicator._cards.get('food').actor;
+    const iconsBefore = new Map(indicator._segments.map(c => [c.item.key, c._icon]));
     await s25.send([timer(), food('Pedido saiu para entrega'), maps()]);
-    check('update in place', indicator._rows.get('food').actor === rowBefore, true);
-    check('the bar keeps its icons on an update (no blink)', indicator._chips.map(c => c._icon === iconsBefore.get(c.item.key)), [true, true, true]);
+    check('update in place', indicator._cards.get('food').actor === rowBefore, true);
+    check('the bar keeps its icons on an update (no blink)', indicator._segments.map(c => c._icon === iconsBefore.get(c.item.key)), [true, true, true]);
     check('order is by start, not by update', [...indicator._list.get_children()].map(a => a === rowBefore), [false, true, false]);
-    check('the timer ticks in the menu too', /^0\d:\d\d$/.test(indicator._rows.get('clock')._time.text), true);
+    check('the timer ticks in the menu too', /^0\d:\d\d$/.test(indicator._cards.get('clock').valueText), true);
     check('menu stays open', indicator.menu.isOpen, true);
     indicator.menu.close(false);
 
     settings.set_string('mode', 'newest');
     await sleep(300);
-    check('newest: one chip and +2', [indicator._chips.length, indicator._box.get_last_child().text], [1, '+2']);
+    check('newest: one segment and +2', [indicator._segments.length, indicator._tail.text, indicator._tail.visible], [1, '+2', true]);
     await shot('03-bar-newest');
     settings.set_string('mode', 'count');
     await sleep(300);
-    check('count: icon and 3', indicator._box.get_last_child().text, '3');
+    check('count: icon and 3 in dots', indicator._count.text, '3');
     await shot('04-bar-count');
     settings.set_string('mode', 'each');
 
     // Many: eight activities.
     const many = [timer(), food(), maps(), ...extra()];
     await s25.send(many);
-    check('each: three chips and +5', [indicator._chips.length, indicator._box.get_last_child().text], [3, '+5']);
+    check('each: three segments and +5', [indicator._segments.length, indicator._tail.text], [3, '+5']);
     await shot('05-bar-many');
     indicator.menu.open(false);
     await shot('06-menu-many', 'menu');
@@ -174,7 +174,7 @@ async function main() {
         short: 'Chega em 12 min', text: 'Seu pedido saiu do restaurante às 22:31 com o entregador Maria Fernanda de Albuquerque Santos, '.repeat(3),
         progress: {value: 3, max: 4}};
     await s25.send([long]);
-    check('one item: no +N', [indicator._chips.length, indicator._tail.visible], [1, false]);
+    check('one item: no +N', [indicator._segments.length, indicator._tail.visible], [1, false]);
     await shot('07-bar-one-long');
     indicator.menu.open(false);
     await shot('08-menu-long', 'menu');
@@ -188,11 +188,25 @@ async function main() {
         {key: 'ride', app: 'Uber', icon: icon('ride'), title: 'Procurando motorista', progress: {indeterminate: true}},
         {key: 'ended', app: 'Clock', icon: icon('clock'), title: 'Timer', text: '1 m / 22:30', chrono: {base: now() - 4000, down: true}},
     ]);
-    check('ended countdown waits at zero', indicator._rows.get('ended')._time.text, '00:00');
-    check('no title: the app name', indicator._rows.get('bare')._title.text, 'Some App');
+    check('ended countdown waits at zero', indicator._cards.get('ended').valueText, '00:00');
+    check('no title: the app name', indicator._cards.get('bare').title, 'Some App');
     indicator.menu.open(false);
     await shot('09-menu-edge-cases', 'menu');
     indicator.menu.close(false);
+
+    const iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    iface.set_string('color-scheme', 'prefer-light');
+    await sleep(800);
+    await s25.send([timer(), food(), maps()]);
+    indicator.menu.open(false);
+    check('light Shell: the strip and the cards follow it', [indicator.has_style_class_name('nixie-light'), indicator.menu.box.has_style_class_name('nixie-light')], [true, true]);
+    await shot('12-menu-light', 'menu');
+    indicator.menu.close(false);
+    await shot('13-bar-light');
+    indicator.menu.open(false);
+    indicator.menu.close(false);
+    iface.set_string('color-scheme', 'default');
+    await sleep(800);
 
     // Two phones: the phone's name shows in each row.
     const tab = await phone('Galaxy Tab S9+ do escritório da Maria Fernanda', identity);
@@ -215,7 +229,7 @@ async function main() {
 
     settings.set_string('status', 'off');
     await shot('23-prefs-off', 'full');
-    settings.set_string('status', 'Ao Vivo isn\'t running: port 51776 is in use by another program');
+    settings.set_string('status', 'Nixie isn\'t running: port 51776 is in use by another program');
     await shot('24-prefs-port-in-use', 'full');
     settings.set_string('status', '');
 

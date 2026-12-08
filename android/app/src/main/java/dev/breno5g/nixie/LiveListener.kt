@@ -1,4 +1,4 @@
-package dev.breno5g.aovivo
+package dev.breno5g.nixie
 
 import android.app.Notification
 import android.graphics.Bitmap

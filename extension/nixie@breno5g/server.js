@@ -115,7 +115,7 @@ class Peer {
             await this._read();
         } catch (e) {
             if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED) && !e.matches?.(Gio.TlsError, Gio.TlsError.EOF))
-                console.debug(`Ao Vivo: connection ended: ${e.message}`);
+                console.debug(`Nixie: connection ended: ${e.message}`);
         } finally {
             this.close();
         }

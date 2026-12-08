@@ -4,7 +4,7 @@ import NM from 'gi://NM';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
 
-export const DATA_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), 'ao-vivo']);
+export const DATA_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), 'nixie']);
 
 async function run(argv) {
     const proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
@@ -25,7 +25,7 @@ export async function loadIdentity(dir = DATA_DIR) {
 
     if (!GLib.file_test(cert, GLib.FileTest.EXISTS) || !GLib.file_test(key, GLib.FileTest.EXISTS)) {
         await run(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
-            '-nodes', '-keyout', key, '-out', cert, '-days', '3650', '-subj', '/CN=Ao Vivo']);
+            '-nodes', '-keyout', key, '-out', cert, '-days', '3650', '-subj', '/CN=Nixie']);
         GLib.chmod(key, 0o600);
     }
     if (!GLib.file_test(tokenFile, GLib.FileTest.EXISTS))
@@ -63,5 +63,5 @@ export function localAddresses(client = NM.Client.new(null)) {
 export function pairingLink({fingerprint, token}, hosts, port, name) {
     const q = Object.entries({h: hosts.join(','), p: port, fp: fingerprint, t: token, n: name})
         .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-    return `aovivo://pair?${q}`;
+    return `nixie://pair?${q}`;
 }

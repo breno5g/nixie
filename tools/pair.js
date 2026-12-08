@@ -2,8 +2,8 @@
 // The same link and QR code as the extension's preferences, for pairing from a terminal.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {loadIdentity, localAddresses, pairingLink} from '../extension/ao-vivo@breno5g/pairing.js';
-import {PORT} from '../extension/ao-vivo@breno5g/protocol.js';
+import {loadIdentity, localAddresses, pairingLink} from '../extension/nixie@breno5g/pairing.js';
+import {PORT} from '../extension/nixie@breno5g/protocol.js';
 
 try {
     const hosts = localAddresses();

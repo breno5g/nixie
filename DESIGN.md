@@ -1,4 +1,4 @@
-# DESIGN.md · Ao Vivo
+# DESIGN.md · Nixie
 
 > If this file and the code disagree, the code wins until the person decides. Note the conflict under Open questions.
 
@@ -109,6 +109,14 @@ allowed in the bar (the author didn't rule them out). Light and dark follow the 
 - 2026-12-07 — The bar's "short text" is also One UI's Now Bar chip text, and a menu row's text adds the Now
   Bar's second line ("00:27 · Paused"). Found in real use: Samsung Health's walk has no Chronometer, only its
   duration as text in the chip, so the bar showed "Walking". The author confirmed the fix.
+
+- 2026-12-08 — The app family's identity (design-system/) replaces the native look: the strip in the top bar and
+  live cards in the menu, light and dark; the Android setup screen takes the family's colours, fonts and cards. The
+  author's choice; the name "Ao Vivo" is to be replaced (the author asked for better names).
+- 2026-12-08 — Renamed Ao Vivo → Nixie, as part of the Graticule app family (see
+  ~/Development/projects/design-system/DESIGN.md). Extension nixie@breno5g, schema org.gnome.shell.extensions.nixie,
+  Android dev.breno5g.nixie, pairing links nixie://, data in ~/.local/share/nixie. The old app had to be replaced
+  (new package id), so the phone pairs again.
 
 ## Open questions
 

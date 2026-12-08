@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.breno5g.aovivo"
+    namespace = "dev.breno5g.nixie"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.breno5g.aovivo"
+        applicationId = "dev.breno5g.nixie"
         minSdk = 31
         targetSdk = 36
         versionCode = 1

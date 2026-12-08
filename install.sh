@@ -3,7 +3,7 @@
 # without copying. Safe to run again.
 set -eu
 repo=$(cd "$(dirname "$0")" && pwd)
-ext=ao-vivo@breno5g
+ext=nixie@breno5g
 ext_dir="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 
 target="$ext_dir/$ext"

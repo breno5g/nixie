@@ -2,9 +2,9 @@
 // A real TLS server on a free port and fake phones talking to it, the way the Android app does.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {loadIdentity} from '../extension/ao-vivo@breno5g/pairing.js';
-import {VERSION} from '../extension/ao-vivo@breno5g/protocol.js';
-import {Server, writeAll} from '../extension/ao-vivo@breno5g/server.js';
+import {loadIdentity} from '../extension/nixie@breno5g/pairing.js';
+import {VERSION} from '../extension/nixie@breno5g/protocol.js';
+import {Server, writeAll} from '../extension/nixie@breno5g/server.js';
 
 Gio._promisify(Gio.SocketClient.prototype, 'connect_to_host_async');
 Gio._promisify(Gio.TlsConnection.prototype, 'handshake_async');
@@ -16,7 +16,7 @@ const eq = (actual, expected, what) => {
 };
 const sleep = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => resolve() ?? GLib.SOURCE_REMOVE));
 
-const dir = GLib.dir_make_tmp('ao-vivo-XXXXXX');
+const dir = GLib.dir_make_tmp('nixie-XXXXXX');
 const identity = await loadIdentity(dir);
 let changes = 0;
 const server = new Server({...identity, name: 'desk', onChange: () => changes++});

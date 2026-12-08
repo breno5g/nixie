@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "ao-vivo"
+rootProject.name = "nixie"
 include(":app")

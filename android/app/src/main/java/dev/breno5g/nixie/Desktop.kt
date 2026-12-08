@@ -1,4 +1,4 @@
-package dev.breno5g.aovivo
+package dev.breno5g.nixie
 
 import android.content.Context
 import android.os.SystemClock
@@ -60,7 +60,9 @@ class Desktop(private val context: Context) {
                 listen(s, p.name)
                 return s
             } catch (e: Exception) {
-                Status.set(context, "Can't reach ${p.name}: ${e.message}")
+                // What happened and what to do (the family's writing rules); the exception goes to the log, not the person.
+                android.util.Log.i("Nixie", "connect to $host failed", e)
+                Status.set(context, "Can't reach ${p.name}. Check that both are on the same Wi-Fi, and that the computer's firewall allows port ${p.port}.")
             }
         }
         lastFailure = SystemClock.elapsedRealtime()

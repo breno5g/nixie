@@ -1,0 +1,65 @@
+/*
+ * The family's live capsule (the strip) and live card, from design-system/ (tokens.css, guide-capsule.html,
+ * guide-card.html). GNOME 51's top bar and menus are both light in the light style, so everything has a light
+ * variant under .nixie-light, which indicator.js sets from Main.getStyleVariant().
+ */
+
+/* ---- Strip in the top bar ---- */
+.nixie-strip {
+  height: 22px;
+  padding: 0 8px 0 4px;
+  border-radius: 11px;
+  background-color: rgba(255, 255, 255, .10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.nixie-segment { spacing: 6px; }
+.nixie-divider { width: 1px; height: 12px; margin: 0 8px; background-color: rgba(255, 255, 255, .22); }
+.nixie-value { spacing: 2px; }
+.nixie-unit { font-size: 12px; font-weight: bold; color: rgba(255, 255, 255, .62); margin-left: 2px; }
+/* Words instead of numbers: about twelve characters, then "…" (never crowd the top bar). */
+.nixie-text-value { font-weight: bold; max-width: 7.5em; }
+.nixie-count { margin-left: 4px; }
+.nixie-more { font-size: 12px; font-weight: bold; color: rgba(255, 255, 255, .8); font-feature-settings: "tnum"; }
+
+/* Dot-matrix numerals: lit in the accent; the unlit ones only show at card size. */
+.nixie-dots { color: #36c48f; -nixie-unlit-color: rgba(255, 255, 255, 0); }
+.nixie-card .nixie-dots { -nixie-unlit-color: rgba(255, 255, 255, .07); }
+
+/* ---- Cards in the menu ---- */
+/* About eight cards before it scrolls. */
+.nixie-scroll { max-height: 44em; }
+.nixie-list { width: 22em; spacing: 6px; }
+.nixie-card {
+  spacing: 12px;
+  padding: 12px 14px 14px 12px;
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, .06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.nixie-card-icon { min-width: 32px; min-height: 32px; }
+.nixie-card-label { font-size: 11px; font-weight: bold; letter-spacing: .9px; color: rgba(255, 255, 255, .62); }
+.nixie-card-value { margin: 6px 0 4px 0; }
+.nixie-card-value .nixie-unit { margin-left: 6px; }
+.nixie-card-title { font-size: 14px; font-weight: bold; }
+/* Two lines at most: room for two, not three, so Pango ends the second with "…". */
+.nixie-card-text { font-size: 13px; max-height: 3.2em; color: rgba(255, 255, 255, .62); }
+.nixie-dotbar {
+  margin-top: 10px;
+  color: #36c48f;
+  -nixie-unlit-color: rgba(255, 255, 255, .07);
+  -nixie-dot-size: 4px;
+  -nixie-dot-gap: 2px;
+}
+
+/* ---- Light Shell: the top bar and the menu are light ---- */
+.nixie-light .nixie-strip { background-color: rgba(0, 0, 0, .06); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+.nixie-light .nixie-divider { background-color: rgba(0, 0, 0, .2); }
+.nixie-light .nixie-unit { color: rgba(0, 0, 0, .55); }
+.nixie-light .nixie-more { color: rgba(0, 0, 0, .7); }
+.nixie-light .nixie-dots { color: #0f7a54; }
+.nixie-light .nixie-card { background-color: rgba(0, 0, 0, .04); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+.nixie-light .nixie-card .nixie-dots { color: #0f7a54; -nixie-unlit-color: rgba(0, 0, 0, .05); }
+.nixie-light .nixie-card-label,
+.nixie-light .nixie-card-text,
+.nixie-light .nixie-card .nixie-unit { color: rgba(0, 0, 0, .58); }
+.nixie-light .nixie-dotbar { color: #0f7a54; -nixie-unlit-color: rgba(0, 0, 0, .05); }

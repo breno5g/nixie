@@ -1,4 +1,4 @@
-package dev.breno5g.aovivo
+package dev.breno5g.nixie
 
 import android.app.Notification
 import org.junit.Assert.assertEquals
@@ -12,7 +12,7 @@ class LogicTest {
     private val fgs = Notification.FLAG_FOREGROUND_SERVICE or ongoing
     private fun live(flags: Int, category: String? = null, progress: Boolean = false, chrono: Boolean = false,
                      pkg: String = "br.com.brainweb.ifood", nowBar: Boolean = false) =
-        Live.isLive(pkg, "dev.breno5g.aovivo", flags, category, progress, chrono, nowBar)
+        Live.isLive(pkg, "dev.breno5g.nixie", flags, category, progress, chrono, nowBar)
 
     @Test fun liveNotifications() {
         assertTrue("plain ongoing (delivery tracking)", live(ongoing))
@@ -30,7 +30,7 @@ class LogicTest {
         assertFalse("system service", live(ongoing, Notification.CATEGORY_SYSTEM))
         assertFalse("group summary", live(ongoing or Notification.FLAG_GROUP_SUMMARY))
         assertFalse("System UI", live(ongoing, pkg = "com.android.systemui"))
-        assertFalse("ourselves", live(ongoing, pkg = "dev.breno5g.aovivo"))
+        assertFalse("ourselves", live(ongoing, pkg = "dev.breno5g.nixie"))
     }
 
     @Test fun joinedText() {
@@ -52,7 +52,7 @@ class LogicTest {
     private val token = "6556156b0e974fce942fe7122bfe0dd79edeb024c66346d0308c0b569ea8f090"
 
     @Test fun pairingLink() {
-        val p = Pairing.parse("aovivo://pair?h=192.168.1.78%2C10.0.0.2&p=51776&fp=$fp&t=$token&n=breno%205g")!!
+        val p = Pairing.parse("nixie://pair?h=192.168.1.78%2C10.0.0.2&p=51776&fp=$fp&t=$token&n=breno%205g")!!
         assertEquals(listOf("192.168.1.78", "10.0.0.2"), p.hosts)
         assertEquals(51776, p.port)
         assertEquals("breno 5g", p.name)
@@ -60,10 +60,10 @@ class LogicTest {
 
     @Test fun badPairingLinks() {
         assertNull(Pairing.parse("https://pair?h=1.2.3.4&p=1&fp=$fp&t=$token"))
-        assertNull(Pairing.parse("aovivo://pair?h=1.2.3.4&p=0&fp=$fp&t=$token"))
-        assertNull(Pairing.parse("aovivo://pair?h=1.2.3.4&p=1&fp=short&t=$token"))
-        assertNull(Pairing.parse("aovivo://pair?h=1.2.3.4&p=1&fp=$fp"))
-        assertNull(Pairing.parse("aovivo://pair?h=%3Cscript%3E&p=1&fp=$fp&t=$token"))
+        assertNull(Pairing.parse("nixie://pair?h=1.2.3.4&p=0&fp=$fp&t=$token"))
+        assertNull(Pairing.parse("nixie://pair?h=1.2.3.4&p=1&fp=short&t=$token"))
+        assertNull(Pairing.parse("nixie://pair?h=1.2.3.4&p=1&fp=$fp"))
+        assertNull(Pairing.parse("nixie://pair?h=%3Cscript%3E&p=1&fp=$fp&t=$token"))
         assertNull(Pairing.parse("not a link at all"))
     }
 }

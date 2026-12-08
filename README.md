@@ -1,4 +1,4 @@
-# Ao Vivo
+# Nixie
 
 Your Android phone's live notifications (a delivery on its way, a ride, navigation, a timer, a download) in the
 GNOME top bar, like iPhone Live Activities on a Mac.
@@ -16,15 +16,15 @@ phone: LiveListener ──TLS, one JSON line per change──▶ desktop: extens
   Updates (the Now Bar on One UI), ongoing notifications from apps, and services that show progress, a timer,
   navigation or a call. Media players and "X is running" services are left out. It sends a snapshot of all of
   them on every change (at most every half second), and nothing in between.
-- **GNOME extension** (`extension/ao-vivo@breno5g/`): a TLS server on port 51776. It accepts only phones that
+- **GNOME extension** (`extension/nixie@breno5g/`): a TLS server on port 51776. It accepts only phones that
   present the pairing token, and forgets a phone when its connection closes or stops answering TCP keepalive
   (about 50 s). A phone asleep with a timer running stays.
-- **Pairing**: the desktop makes a self-signed certificate and a random token (`~/.local/share/ao-vivo/`). The
+- **Pairing**: the desktop makes a self-signed certificate and a random token (`~/.local/share/nixie/`). The
   pairing link carries the address, the certificate's SHA-256 and the token. The phone pins that certificate, so
-  nobody else on the network can read or fake the traffic. Any web page can open an `aovivo://` link, so the
+  nobody else on the network can read or fake the traffic. Any web page can open an `nixie://` link, so the
   app always asks before pairing.
 
-The protocol is described at the top of `extension/ao-vivo@breno5g/protocol.js`.
+The protocol is described at the top of `extension/nixie@breno5g/protocol.js`.
 
 ## Status
 
@@ -47,8 +47,8 @@ too, and builds that layout to get the timer.
    ```sh
    cd android && JAVA_HOME=~/.local/share/mise/installs/java/temurin-21 ./gradlew installDebug
    ```
-   Open Ao Vivo, allow notification access, and let it run in the background.
-4. Pair: Extensions › Ao Vivo › Settings shows a QR code (`gjs -m tools/pair.js` prints the same one in a
+   Open Nixie, allow notification access, and let it run in the background.
+4. Pair: Extensions › Nixie › Settings shows a QR code (`gjs -m tools/pair.js` prints the same one in a
    terminal). Scan it with the camera, or run
    `adb shell am start -a android.intent.action.VIEW -d '<link>'`.
    Over the USB cable, with no firewall change: `adb reverse tcp:51776 tcp:51776` and a link with `h=127.0.0.1`.

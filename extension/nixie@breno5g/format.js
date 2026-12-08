@@ -51,3 +51,19 @@ export function spoken(item, now) {
     return [item.app, item.title, item.text, item.chrono ? timerText(item.chrono, now) : '']
         .filter(Boolean).join(', ');
 }
+
+/** A value drawn as dots: its number and unit ("350 m" → {number: '350', unit: 'm'}), or null for words. */
+export function numberParts(value) {
+    const match = /^([\d:.,%-]+)(?: ([a-zA-Z]+))?$/.exec(value ?? '');
+    return match ? {number: match[1], unit: match[2] ?? ''} : null;
+}
+
+/** The big value on a card: the timer, else a numeric short text, else the progress; null leaves the line out. */
+export function cardValue(item, now) {
+    if (item.chrono)
+        return timerText(item.chrono, now);
+    if (numberParts(item.short))
+        return item.short;
+    const pct = percent(item.progress);
+    return pct === null ? null : `${pct}%`;
+}

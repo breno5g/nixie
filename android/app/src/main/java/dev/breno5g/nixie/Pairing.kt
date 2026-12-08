@@ -1,4 +1,4 @@
-package dev.breno5g.aovivo
+package dev.breno5g.nixie
 
 import android.content.Context
 import java.net.URI
@@ -33,10 +33,10 @@ data class Pairing(val hosts: List<String>, val port: Int, val fingerprint: Stri
 
         fun forget(context: Context) = prefs(context).edit().clear().apply()
 
-        /** The pairing in an `aovivo://pair?h=…&p=…&fp=…&t=…&n=…` link, or null if anything is missing or malformed. */
+        /** The pairing in an `nixie://pair?h=…&p=…&fp=…&t=…&n=…` link, or null if anything is missing or malformed. */
         fun parse(link: String): Pairing? {
             val uri = runCatching { URI(link) }.getOrNull() ?: return null
-            if (uri.scheme != "aovivo" || uri.host != "pair") return null
+            if (uri.scheme != "nixie" || uri.host != "pair") return null
             val q = (uri.rawQuery ?: return null).split('&').associate {
                 val (k, v) = (it.split('=', limit = 2) + "").take(2)
                 k to URLDecoder.decode(v, "UTF-8")

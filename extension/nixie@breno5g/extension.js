@@ -9,9 +9,9 @@ import {PORT} from './protocol.js';
 import {Server} from './server.js';
 
 // The headless screenshot tests run beside the real session, which may already hold the port.
-const port = Number(GLib.getenv('AO_VIVO_PORT')) || PORT;
+const port = Number(GLib.getenv('NIXIE_PORT')) || PORT;
 
-export default class AoVivo extends Extension {
+export default class Nixie extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._indicator = new LiveIndicator(this._settings);
@@ -52,8 +52,8 @@ export default class AoVivo extends Extension {
                 return;
             const why = e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.ADDRESS_IN_USE)
                 ? `port ${port} is in use by another program` : e.message;
-            this._settings.set_string('status', `Ao Vivo isn't running: ${why}`);
-            console.error(`Ao Vivo: can't start: ${e.message}`);
+            this._settings.set_string('status', `Nixie isn't running: ${why}`);
+            console.error(`Nixie: can't start: ${e.message}`);
         });
     }
 
@@ -73,7 +73,7 @@ export default class AoVivo extends Extension {
         if (this._settings.get_boolean('ever-connected') || this._settings.get_boolean('pair-hint-shown'))
             return;
         this._settings.set_boolean('pair-hint-shown', true);
-        this._notificationSource = new MessageTray.Source({title: 'Ao Vivo', iconName: 'phone-symbolic'});
+        this._notificationSource = new MessageTray.Source({title: 'Nixie', iconName: 'phone-symbolic'});
         this._notificationSource.connect('destroy', () => (this._notificationSource = null));
         Main.messageTray.add(this._notificationSource);
         const notification = new MessageTray.Notification({

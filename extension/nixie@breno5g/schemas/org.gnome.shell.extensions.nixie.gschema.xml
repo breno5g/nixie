@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.ao-vivo" path="/org/gnome/shell/extensions/ao-vivo/">
+  <schema id="org.gnome.shell.extensions.nixie" path="/org/gnome/shell/extensions/nixie/">
     <key name="mode" type="s">
       <choices>
         <choice value="each"/>

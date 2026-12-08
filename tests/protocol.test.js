@@ -1,5 +1,5 @@
 // Run with: gjs -m tests/protocol.test.js
-import {parseHello, parseLine, parseSnapshot, VERSION} from '../extension/ao-vivo@breno5g/protocol.js';
+import {parseHello, parseLine, parseSnapshot, VERSION} from '../extension/nixie@breno5g/protocol.js';
 
 const eq = (actual, expected, what) => {
     if (JSON.stringify(actual) !== JSON.stringify(expected))
