@@ -19,7 +19,7 @@ Version 1 surfaces:
 
 - The author first, on their desktop (GNOME 51, Wayland). Public repository (assumed, like Corneta and Tray Order).
 - Interface text in English, sentence case; menu items in Title Case, as GNOME's HIG does (carried over from Tray
-  Order).
+  Order). The phone app also speaks Portuguese (Brazil), picked in its settings or following the phone.
 - What comes from the phone is shown as the app wrote it, in its own language ("Pedido a caminho").
 
 ## Mood
@@ -32,9 +32,10 @@ Words: native, glanceable (assumed). Never like:
 
 ## Brand
 
-None of its own. Design system source: GNOME Shell's stock widgets in the top bar (`PanelMenu.Button`,
-`PopupMenu`, `St`) and libadwaita's in the preferences window. App icons come from the phone, in colour; they're
-allowed in the bar (the author didn't rule them out). Light and dark follow the Shell.
+The Graticule family's (~/Development/projects/design-system): its strip in the top bar and live cards in the menu,
+its tokens and controls in the phone app. GNOME Shell's stock widgets (`PanelMenu.Button`, `PopupMenu`, `St`) and
+libadwaita's in the preferences window carry them. Icons come from the phone: in the bar, each app's notification
+small icon in the bar's own colour; in the menu, the app's launcher icon in colour. Light and dark follow the Shell.
 
 ## References
 
@@ -147,6 +148,24 @@ allowed in the bar (the author didn't rule them out). Light and dark follow the 
 - 2026-12-08 — One UI's "Clear all" also removes the delivery apps' ongoing notifications (reason CANCEL_ALL); iFood and
   Mercado Livre don't post them again when opened, only on their next status change. Nixie can only mirror what the
   phone has, so that's a gap on the phone, not in Nixie.
+
+- 2026-12-08 — Audit fixes from the family (design-system/DESIGN.md, same date), approved by the author: gem jade
+  (`#1fae78`, `#0b6e49` on light) for the dots everywhere; the top bar shows each app's notification small icon, sent by
+  the phone as a white mask and tinted with the bar's own text colour (Clutter.ColorizeEffect), the phone icon when there's
+  none; cards keep the colour launcher icon. Phone app: the wordmark is the only italic in jade, titles are Newsreader roman
+  at 28, no label above a sheet's title, the primary is ink on dark, Forget confirms with the destructive button and is
+  reached through a quiet danger link at the bottom of home, notices carry a status square and a bordered action (two can
+  show at once), "Live now" only heads a list, and setup's waiting step is the family's empty state with the owl awake.
+  Dots stay as they are (the author's call), including the 1x outline look in the GNOME menu.
+
+- 2026-12-08 — Language and theme in the phone app (the author picked A from three: a header button with one sheet,
+  over a settings screen and controls inline at the end of home). A faders button beside the wordmark, on home and every
+  setup step, opens a sheet with Theme (System, Light, Dark) and Language (System, English, Português) as segmented
+  controls, each with a line saying what System resolves to ("Following the phone: English (no Español yet)"). Android
+  keeps both (UiModeManager per-app night mode, LocaleManager per-app locales); changes apply at once and the sheet comes
+  back after the screen is recreated. Before Android 13 the sheet shows only Theme. Forget stays at the bottom of home.
+  All the phone app's text moved to string resources, with a Portuguese (Brazil) translation (the family's brief: English
+  first, with Portuguese). Checked on the S25: Português and Claro applied, sheet reopened, back to System, no crash.
 
 ## Open questions
 

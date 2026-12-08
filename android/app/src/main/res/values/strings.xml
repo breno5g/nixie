@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English first; Portuguese (Brazil) in values-pt-rBR. -->
+<resources>
+    <string name="app_name" translatable="false">Nixie</string>
+    <string name="settings">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_language">Language</string>
+    <string name="option_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="following_phone">Following the phone: %1$s</string>
+    <string name="theme_is_dark">dark</string>
+    <string name="theme_is_light">light</string>
+    <string name="language_fallback">%1$s (no %2$s yet)</string>
+    <string name="chosen_here">Chosen here: %1$s</string>
+    <string name="done">Done</string>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="step_1_title">See what\'s live</string>
+    <string name="step_1_body">Nixie reads live notifications (timers, deliveries, rides, navigation) and sends only those to your computer. Everything else stays on this phone.</string>
+    <string name="step_1_action">Allow notification access</string>
+    <string name="step_1_hint">Nothing happens? If Nixie came from a file, open App info › ⋮ › Allow restricted settings, then try again.</string>
+    <string name="step_1_app_info">Open app info</string>
+    <string name="step_2_title">Keep it running</string>
+    <string name="step_2_body">Android pauses apps in the background to save battery. Let Nixie run, so updates keep coming with the screen off.</string>
+    <string name="step_2_action">Let it run in the background</string>
+    <string name="step_2_skip">Skip: updates may stop while the screen is off</string>
+    <string name="step_3_title">Pair a computer</string>
+    <string name="step_3_body">On your computer, open Extensions › Nixie › Settings and scan the QR code with this phone\'s camera.</string>
+    <string name="step_3_note">The computer needs the Nixie extension and the same Wi-Fi as this phone.</string>
+    <string name="step_3_waiting">Waiting for the QR code…</string>
+    <string name="notice_battery_title">Updates may pause</string>
+    <string name="notice_battery_body">Android can pause Nixie while the screen is off.</string>
+    <string name="notice_battery_action">Let it run</string>
+    <string name="notice_unreachable_title">Can\'t reach %1$s</string>
+    <string name="notice_unreachable_body">Check that both are on the same Wi-Fi, and that the computer\'s firewall allows port %1$d.</string>
+    <string name="try_again">Try again</string>
+    <string name="notice_refused_title">%1$s doesn\'t know this phone anymore</string>
+    <string name="notice_refused_body">It was unpaired on the computer. Scan its QR code again.</string>
+    <string name="pair_again">Pair again</string>
+    <string name="computer">Computer</string>
+    <string name="live_count">live</string>
+    <string name="live_now">Live now</string>
+    <string name="nothing_live">Nothing live right now. Your phone will check in when something starts.</string>
+    <string name="forget_computer">Forget %1$s</string>
+    <string name="status_connected">Connected on Wi-Fi</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_unreachable">Not connected</string>
+    <string name="status_refused">Not paired anymore</string>
+    <string name="status_idle">Connects when something is live</string>
+    <string name="not_a_link_title">That isn\'t a pairing link</string>
+    <string name="not_a_link_body">Scan the QR code in Extensions › Nixie › Settings on your computer.</string>
+    <string name="close">Close</string>
+    <string name="pair_title">Pair with %1$s?</string>
+    <string name="pair_body">Live notifications from this phone will show on %1$s (%2$s).</string>
+    <string name="pair_replaces">This replaces %1$s.</string>
+    <string name="pair_only_own">Only pair with a QR code from your own computer.</string>
+    <string name="pair">Pair</string>
+    <string name="cancel">Cancel</string>
+    <string name="forget_title">Forget %1$s?</string>
+    <string name="forget_body">Live notifications stop showing there until you pair again.</string>
+    <string name="forget">Forget</string>
+</resources>
