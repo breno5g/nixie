@@ -73,7 +73,10 @@ export default class Nixie extends Extension {
         if (this._settings.get_boolean('ever-connected') || this._settings.get_boolean('pair-hint-shown'))
             return;
         this._settings.set_boolean('pair-hint-shown', true);
-        this._notificationSource = new MessageTray.Source({title: 'Nixie', iconName: 'phone-symbolic'});
+        this._notificationSource = new MessageTray.Source({
+            title: 'Nixie',
+            icon: Gio.icon_new_for_string(`${this.path}/icons/nixie-symbolic.svg`),
+        });
         this._notificationSource.connect('destroy', () => (this._notificationSource = null));
         Main.messageTray.add(this._notificationSource);
         const notification = new MessageTray.Notification({

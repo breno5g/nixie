@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" width="96" alt="">
+
 # Nixie
 
 Your Android phone's live notifications (a delivery on its way, a ride, navigation, a timer, a download) in the
