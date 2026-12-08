@@ -23,6 +23,10 @@ import android.view.WindowInsetsController
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import graticule.OwlView
+
+/** How long the home screen's owl stays awake after the last live thing ends. */
+private const val NAP_AFTER = 5 * 60_000L
 
 /**
  * Nixie on the phone (design picked 2026-12-08, "Conexão"): the computer is the hero, what's live sits below as the
@@ -37,7 +41,10 @@ class MainActivity : Activity() {
     private var cardList: LinearLayout? = null
     private var liveCount: DotsView? = null
     private var liveCountRow: View? = null
-    private var nothingLive: TextView? = null
+    private var nothingLive: View? = null
+    private var emptyOwl: OwlView? = null
+    /** Puts the empty state's owl to sleep once nothing has been live for [NAP_AFTER]. */
+    private val napSwitch = Runnable { showLive() }
     private var pairAgain = false
     /** Which screen is built ("setup:2", "home:<computer>"); anything else changes in place, so taps never move. */
     private var shown: String? = null
@@ -96,6 +103,7 @@ class MainActivity : Activity() {
         Pairing.prefs(this).unregisterOnSharedPreferenceChangeListener(changed)
         LiveListener.watchers -= onSnapshot
         main.removeCallbacks(tick)
+        main.removeCallbacks(napSwitch)
         super.onPause()
     }
 
@@ -231,6 +239,10 @@ class MainActivity : Activity() {
         liveCount = count
         liveCountRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
+            // The family owl, busy, left of the count so a wider number doesn't move it (3 device px per owl pixel).
+            addView(OwlView(this@MainActivity, 3, brand.palette.muted).apply { mood = "busy" },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { marginEnd = brand.dp(6) })
             addView(count)
             addView(brand.body(muted = true).apply { text = " live" })
         }
@@ -240,10 +252,18 @@ class MainActivity : Activity() {
 
         // What's live: the same cards as the computer's menu.
         full(brand.label("Live now"), 22)
-        nothingLive = brand.body(muted = true).apply {
-            text = "Nothing live right now. Your phone will check in when something starts."
-            gravity = Gravity.CENTER
+        // The empty state: the owl (6 device px per owl pixel), awake, then asleep after NAP_AFTER without anything live.
+        val owl = OwlView(this, 6, brand.palette.muted).also { emptyOwl = it }
+        nothingLive = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(brand.dp(12), brand.dp(28), brand.dp(12), brand.dp(28))
+            addView(owl, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = brand.dp(14) })
+            addView(brand.body(muted = true).apply {
+                text = "Nothing live right now. Your phone will check in when something starts."
+                gravity = Gravity.CENTER
+            })
         }
         full(nothingLive!!, 8)
         cardList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -285,6 +305,12 @@ class MainActivity : Activity() {
             card.update(item, now)
         }
         nothingLive?.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        main.removeCallbacks(napSwitch)
+        if (items.isEmpty()) {
+            val awakeFor = LiveListener.endedAt(this) + NAP_AFTER - now
+            emptyOwl?.mood = if (awakeFor > 0) "idle" else "nap"
+            if (awakeFor > 0) main.postDelayed(napSwitch, awakeFor)
+        }
         liveCountRow?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
         liveCount?.text = items.size.toString()
         main.removeCallbacks(tick)

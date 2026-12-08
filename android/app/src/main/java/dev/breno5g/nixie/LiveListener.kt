@@ -91,6 +91,9 @@ class LiveListener : NotificationListenerService() {
         val live = runCatching { activeNotifications }.getOrNull().orEmpty().filter(::isLive)
         val items = JSONArray(live.map(::item))
         if (onlyIfChanged && items.toString() == snapshot) return
+        // When the last live thing ends, the home screen's owl stays awake for a while, then naps.
+        if (items.length() == 0 && snapshot != "[]")
+            getSharedPreferences(LIVE_PREFS, MODE_PRIVATE).edit().putLong(ENDED_AT, System.currentTimeMillis()).apply()
         sentKeys = live.map { it.key }.toSet()
         val line = "${JSONObject().put("type", "snapshot").put("items", items)}\n"
         network.execute { desktop.send(line) }
@@ -211,6 +214,13 @@ class LiveListener : NotificationListenerService() {
     }
 
     companion object {
+        private const val LIVE_PREFS = "live"
+        private const val ENDED_AT = "ended_at"
+
+        /** When the last live notification ended (wall-clock ms), or 0 if never. */
+        fun endedAt(context: android.content.Context) =
+            context.getSharedPreferences(LIVE_PREFS, android.content.Context.MODE_PRIVATE).getLong(ENDED_AT, 0L)
+
         /** The last snapshot's items (JSON), and who wants to hear about the next one; both on the main thread. */
         var snapshot = "[]"
         val watchers = mutableSetOf<() -> Unit>()
