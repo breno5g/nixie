@@ -133,10 +133,18 @@ allowed in the bar (the author didn't rule them out). Light and dark follow the 
   computer); connection changes update the notices and the status in place. Found in the on-device check: a rebuild
   during a tap could land it on a control that had just moved (the pairing got forgotten once while testing).
 
+- 2026-12-08 — Apps that keep their content in their own layout (iFood, Mercado Livre) are read from it: the phone
+  builds the layout and takes its visible texts (buttons skipped) and progress bars. Title falls back to the
+  collapsed layout's first line ("Pedido sendo preparado"); the text is its other lines, a "Label:" joined to its
+  value, then the expanded layout's own lines (the restaurant and order number); a step bar becomes progress (done
+  steps whole, the one in progress half); the value is the latest time it mentions ("11:57 - 12:07" → 12:07,
+  "Chegará até as 11:25 h" → 11:25). Found with a real iFood and Mercado Livre order: iFood sent no title, text or
+  progress at all, so the card showed only "iFood".
+
 ## Open questions
 
 - Show on the lock screen? Assumed no for version 1.
-- What iFood, Uber and Maps actually send hasn't been seen yet; only Samsung's Clock and Health have.
+- What Uber, 99 and Maps send hasn't been seen yet (Clock, Health, iFood and Mercado Livre have).
 - Not rendered in the boards (the preferences run in another process the test can't click or starve): the
   Unpair dialog and its toast, no network, qrencode missing, openssl failing, and the spinner while the key is
   made. The code paths exist; look at them once by hand.

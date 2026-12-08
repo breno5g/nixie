@@ -56,6 +56,24 @@ class LogicTest {
         assertNull(Values.card(null, "", null))
     }
 
+    // The layouts as iFood and Mercado Livre actually sent them (2026-12-08).
+    private val ifoodCollapsed = listOf("Pedido sendo preparado", "Previsão de entrega:", "11:57 - 12:07")
+    private val ifoodExpanded = listOf("Previsão de entrega", "11:57 - 12:07", "Pedido sendo preparado", "Tempeiro Mineiro • Pedido 39")
+
+    @Test fun customLayouts() {
+        assertEquals(listOf("Pedido sendo preparado", "Previsão de entrega: 11:57 - 12:07"), Layouts.joinLabels(ifoodCollapsed))
+        assertEquals("Previsão de entrega: 11:57 - 12:07\nTempeiro Mineiro • Pedido 39",
+            Layouts.text("Pedido sendo preparado", ifoodCollapsed.drop(1), ifoodExpanded))
+        val ifoodBars = listOf(Layouts.Bar(100, 100, false), Layouts.Bar(0, 100, true), Layouts.Bar(0, 100, false))
+        assertEquals(3 to 6, Layouts.steps(ifoodBars))
+        assertEquals(3 to 4, Layouts.steps(listOf(Layouts.Bar(100, 100, false), Layouts.Bar(0, 100, true))))
+        assertEquals(40 to 100, Layouts.steps(listOf(Layouts.Bar(40, 100, false))))
+        assertNull(Layouts.steps(emptyList()))
+        assertEquals("12:07", Layouts.deadline(ifoodCollapsed))
+        assertEquals("11:25", Layouts.deadline(listOf("Estamos chegando! Chegará até as 11:25 h")))
+        assertNull(Layouts.deadline(listOf("Pedido sendo preparado")))
+    }
+
     @Test fun dotColumns() {
         assertEquals(5 + 5 + 1 + 5 + 5 + 4, Glyphs.columns("04:51"))
         assertEquals(0, Glyphs.columns(""))

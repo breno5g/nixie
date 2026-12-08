@@ -15,7 +15,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer
 import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.RemoteViews
+import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -102,19 +104,49 @@ class LiveListener : NotificationListenerService() {
         return Live.isLive(sbn.packageName, packageName, n.flags, n.category, progressOf(n) != null, hasChrono, e.containsKey(NOW_BAR + "style"))
     }
 
+    /** Visible texts (buttons skipped) and progress bars of an app's own layout, in reading order. */
+    private fun readLayout(views: RemoteViews?): Pair<List<String>, List<Layouts.Bar>> {
+        val root = views?.let { runCatching { it.apply(this, FrameLayout(this)) }.getOrNull() } ?: return emptyList<String>() to emptyList()
+        val texts = mutableListOf<String>()
+        val bars = mutableListOf<Layouts.Bar>()
+        fun walk(v: View) {
+            if (v.visibility != View.VISIBLE) return
+            when (v) {
+                is Chronometer -> Unit  // timers are read by chronoOf
+                is TextView -> if (!v.isClickable) v.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(texts::add)
+                is ProgressBar -> bars += Layouts.Bar(v.progress, v.max, v.isIndeterminate)
+            }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root)
+        return texts to bars
+    }
+
     private fun item(sbn: StatusBarNotification): JSONObject {
         val n = sbn.notification
         val e = n.extras
+        // Apps like iFood and Mercado Livre keep their status, delivery window and step bar only in their own layout.
+        val (collapsed, bars) = readLayout(@Suppress("DEPRECATION") n.contentView)
+        val (expanded, _) = readLayout(@Suppress("DEPRECATION") n.bigContentView)
+        val custom = collapsed.isNotEmpty() || expanded.isNotEmpty()
+        val title = text(e, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_TITLE, NOW_BAR + "nowbarPrimaryInfo")
+            .ifBlank { collapsed.firstOrNull().orEmpty() }
+        // One UI's second line ("Paused", "5 m / 22:41") goes after the app's own text (Samsung Health: "00:27").
+        val body = Live.joinText(text(e, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT), text(e, NOW_BAR + "secondaryInfo"))
+            .ifBlank { Layouts.text(title, collapsed, expanded) }
+        // What the status chip shows: Android 16's short text, or the Now Bar chip's (Samsung Health's duration);
+        // else, for an app's own layout, the time it says it arrives by ("11:57 - 12:07" → 12:07).
+        val short = ((if (Build.VERSION.SDK_INT >= 36) n.shortCriticalText else null) ?: text(e, NOW_BAR + "chipExpandedText"))
+            .ifBlank { if (custom) Layouts.deadline(listOf(title) + collapsed + expanded).orEmpty() else "" }
+        val progress = progressOf(n) ?: Layouts.steps(bars)?.let { (value, max) -> JSONObject().put("value", value).put("max", max) }
         return JSONObject()
             .put("key", sbn.key)
             .put("pkg", sbn.packageName)
             .put("app", label(sbn.packageName))
-            .put("title", text(e, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_TITLE, NOW_BAR + "nowbarPrimaryInfo"))
-            // One UI's second line ("Paused", "5 m / 22:41") goes after the app's own text (Samsung Health: "00:27").
-            .put("text", Live.joinText(text(e, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT), text(e, NOW_BAR + "secondaryInfo")))
-            // What the status chip shows: Android 16's short text, or the Now Bar chip's (Samsung Health's duration).
-            .put("short", (if (Build.VERSION.SDK_INT >= 36) n.shortCriticalText else null) ?: text(e, NOW_BAR + "chipExpandedText"))
-            .put("progress", progressOf(n))
+            .put("title", title)
+            .put("text", body)
+            .put("short", short)
+            .put("progress", progress)
             .put("chrono", chronoOf(n))
             .put("color", if (n.color != Notification.COLOR_DEFAULT) "#%06x".format(n.color and 0xffffff) else "")
             .put("icon", icon(sbn.packageName))

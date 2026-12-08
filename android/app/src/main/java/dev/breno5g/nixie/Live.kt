@@ -59,3 +59,47 @@ object Values {
     /** The card's big value: the timer, else a numeric short text, else the progress; null leaves the line out. */
     fun card(timer: String?, short: String, percent: Int?): String? = timer ?: short.takeIf { numberParts(it) != null } ?: percent?.let { "$it%" }
 }
+
+/**
+ * Reading an app's own notification layout (RemoteViews) when the standard fields are empty or partial, as
+ * iFood and Mercado Livre do: their order status, delivery window and step bar only exist in the layout.
+ */
+object Layouts {
+    /** A progress bar found in the layout, as plain values. */
+    data class Bar(val progress: Int, val max: Int, val indeterminate: Boolean)
+
+    /** "Previsão de entrega:" + "11:57 - 12:07" read as one line: a label ending in ":" takes the value after it. */
+    fun joinLabels(texts: List<String>): List<String> {
+        val out = mutableListOf<String>()
+        var label: String? = null
+        for (t in texts) {
+            if (t.endsWith(":")) { label?.let(out::add); label = t; continue }
+            out += label?.let { "$it $t" } ?: t
+            label = null
+        }
+        label?.let(out::add)
+        return out
+    }
+
+    /** The text under the title, one line per layout line: the collapsed layout's others, then the expanded's own. */
+    fun text(title: String, collapsed: List<String>, expanded: List<String>): String {
+        val key = { s: String -> s.trimEnd(':').trim().lowercase() }
+        val known = (collapsed + title).map(key).toSet()
+        val lines = joinLabels(collapsed).filter { key(it) != key(title) }
+        val extra = expanded.filter { key(it) !in known }
+        return (lines + extra).distinct().joinToString("\n")
+    }
+
+    /** A step bar as progress: done steps count whole, the one in progress (animated) half. Null without bars. */
+    fun steps(bars: List<Bar>): Pair<Int, Int>? {
+        if (bars.isEmpty()) return null
+        if (bars.size == 1) return bars[0].takeIf { !it.indeterminate && it.max > 0 }?.let { it.progress to it.max }
+        val done = bars.count { !it.indeterminate && it.max > 0 && it.progress >= it.max }
+        val current = bars.count { it.indeterminate }
+        return (done * 2 + current) to bars.size * 2
+    }
+
+    /** The latest time in the texts, for "arrives by": "11:57 - 12:07" → "12:07", "Chegará até as 11:25 h" → "11:25". */
+    fun deadline(texts: List<String>): String? =
+        texts.firstNotNullOfOrNull { t -> Regex("\\b([01]?\\d|2[0-3]):[0-5]\\d\\b").findAll(t).lastOrNull()?.value }
+}
