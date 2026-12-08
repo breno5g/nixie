@@ -24,6 +24,12 @@ const sleep = ms => new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms,
 }));
 
 let failures = 0;
+/** The bar segment's glyph carries the tint, in the colour the bar gives its text right now. */
+const tinted = segment => {
+    const effect = segment._icon.get_effect('nixie-tint');
+    return Boolean(effect) && effect.tint.to_string() === segment._icon.get_theme_node().get_foreground_color().to_string();
+};
+
 function check(what, actual, expected) {
     const ok = JSON.stringify(actual) === JSON.stringify(expected);
     failures += ok ? 0 : 1;
@@ -45,6 +51,7 @@ async function shot(name, area = 'panel') {
 }
 
 const icon = name => GLib.base64_encode(GLib.file_get_contents(`${ICONS}/${name}.png`)[1]);
+const glyph = name => GLib.base64_encode(GLib.file_get_contents(`${ICONS}/${name}-glyph.png`)[1]);
 
 /** A fake phone: pins nothing (it's our own server), says hello with the real token, sends snapshots. */
 async function phone(device, identity) {
@@ -65,20 +72,20 @@ async function phone(device, identity) {
 
 // Realistic, messy live items, as the phones send them.
 const now = () => Date.now();
-const timer = () => ({key: 'clock', app: 'Clock', icon: icon('clock'), title: 'Timer', text: '5 m / 22:41',
+const timer = () => ({key: 'clock', app: 'Clock', icon: icon('clock'), glyph: glyph('clock'), title: 'Timer', text: '5 m / 22:41',
     chrono: {base: now() + 291_500, down: true}, posted: 1});
-const food = (title = 'Pedido a caminho') => ({key: 'food', app: 'iFood', icon: icon('food'), title,
+const food = (title = 'Pedido a caminho') => ({key: 'food', app: 'iFood', icon: icon('food'), glyph: glyph('food'), title,
     text: 'Nonna Maria Cucina Italiana & Pizzeria · chega entre 22:40 e 22:50', progress: {value: 2, max: 4}, posted: 2});
-const maps = () => ({key: 'maps', app: 'Maps', icon: icon('maps'), title: 'Vire à direita na Av. Deputado Esteves Rodrigues',
+const maps = () => ({key: 'maps', app: 'Maps', icon: icon('maps'), glyph: glyph('maps'), title: 'Vire à direita na Av. Deputado Esteves Rodrigues',
     short: '350 m', text: 'Chegada 22:58 · 12 min', progress: {value: 35, max: 100}, posted: 3});
 const extra = () => [
-    {key: 'ride', app: 'Uber', icon: icon('ride'), title: 'Motorista a caminho', text: 'Toyota Corolla prata · ABC1D23',
+    {key: 'ride', app: 'Uber', icon: icon('ride'), glyph: glyph('ride'), title: 'Motorista a caminho', text: 'Toyota Corolla prata · ABC1D23',
         progress: {indeterminate: true}},
-    {key: 'files', app: 'Chrome', icon: icon('files'), title: 'relatorio-anual-2026-versao-final-revisada.pdf',
+    {key: 'files', app: 'Chrome', icon: icon('files'), glyph: glyph('files'), title: 'relatorio-anual-2026-versao-final-revisada.pdf',
         text: '12,4 MB de 27,5 MB', progress: {value: 45, max: 100}},
-    {key: 'health', app: 'Samsung Health', icon: icon('health'), title: 'Corrida ao ar livre', text: '2,41 km · 6\'12"/km',
+    {key: 'health', app: 'Samsung Health', icon: icon('health'), glyph: glyph('health'), title: 'Corrida ao ar livre', text: '2,41 km · 6\'12"/km',
         chrono: {base: now() - 935_000, down: false}},
-    {key: 'drive', app: 'Drive', icon: icon('drive'), title: 'Enviando 3 arquivos', text: '', progress: {value: 7, max: 10}},
+    {key: 'drive', app: 'Drive', icon: icon('drive'), glyph: glyph('drive'), title: 'Enviando 3 arquivos', text: '', progress: {value: 7, max: 10}},
     {key: 'voice', app: 'Voice Recorder', icon: icon('voice'), title: 'Gravando', text: 'Reunião de planejamento',
         chrono: {base: now() - 64_000, down: false}},
 ];
@@ -133,6 +140,7 @@ async function main() {
     check('the timer ticks', chip('clock') !== first && /^0\d:\d\d$/.test(chip('clock')), true);
     check('short text and progress values', [chip('maps'), chip('food')], ['350 m', '50%']);
     check('phone listed for the preferences', settings.get_strv('connected'), ['Breno\'s S25 Ultra']);
+    check('the bar paints each glyph in its text colour', indicator._segments.map(tinted), [true, true, true]);
     await shot('01-bar-each');
     await shot('21-prefs-phone-connected', 'full');
 
@@ -169,7 +177,7 @@ async function main() {
     indicator.menu.close(false);
 
     // Long text, alone.
-    const long = {key: 'long', app: 'iFood Restaurantes e Mercados', icon: icon('food'),
+    const long = {key: 'long', app: 'iFood Restaurantes e Mercados', icon: icon('food'), glyph: glyph('food'),
         title: 'Pedido a caminho · Nonna Maria Cucina Italiana & Pizzeria Forno a Lenha',
         short: 'Chega em 12 min', text: 'Seu pedido saiu do restaurante às 22:31 com o entregador Maria Fernanda de Albuquerque Santos, '.repeat(3),
         progress: {value: 3, max: 4}};
@@ -184,12 +192,13 @@ async function main() {
     await s25.send([
         {key: 'bare', app: 'Some App'},
         {key: 'broken', app: 'Broken Icon', icon: 'AAAA', title: 'Icon that isn\'t a PNG'},
-        {key: 'paused', app: 'Clock', icon: icon('clock'), title: 'Timer', text: '5 m / Paused'},
-        {key: 'ride', app: 'Uber', icon: icon('ride'), title: 'Procurando motorista', progress: {indeterminate: true}},
-        {key: 'ended', app: 'Clock', icon: icon('clock'), title: 'Timer', text: '1 m / 22:30', chrono: {base: now() - 4000, down: true}},
+        {key: 'paused', app: 'Clock', icon: icon('clock'), glyph: glyph('clock'), title: 'Timer', text: '5 m / Paused'},
+        {key: 'ride', app: 'Uber', icon: icon('ride'), glyph: glyph('ride'), title: 'Procurando motorista', progress: {indeterminate: true}},
+        {key: 'ended', app: 'Clock', icon: icon('clock'), glyph: glyph('clock'), title: 'Timer', text: '1 m / 22:30', chrono: {base: now() - 4000, down: true}},
     ]);
     check('ended countdown waits at zero', indicator._cards.get('ended').valueText, '00:00');
     check('no title: the app name', indicator._cards.get('bare').title, 'Some App');
+    check('no glyph: the phone icon in the bar', indicator._segments.filter(c => !c.item.glyph).map(c => c._icon.icon_name), ['phone-symbolic', 'phone-symbolic']);
     indicator.menu.open(false);
     await shot('09-menu-edge-cases', 'menu');
     indicator.menu.close(false);
@@ -203,6 +212,7 @@ async function main() {
     await shot('12-menu-light', 'menu');
     indicator.menu.close(false);
     await shot('13-bar-light');
+    check('light bar: the glyphs follow its dark text', indicator._segments.map(tinted), [true, true, true]);
     indicator.menu.open(false);
     indicator.menu.close(false);
     iface.set_string('color-scheme', 'default');
@@ -211,7 +221,7 @@ async function main() {
     // Two phones: the phone's name shows in each row.
     const tab = await phone('Galaxy Tab S9+ do escritório da Maria Fernanda', identity);
     await s25.send([timer(), food()]);
-    await tab.send([{key: 'tab-files', app: 'Chrome', icon: icon('files'), title: 'fotos-viagem-2026.zip',
+    await tab.send([{key: 'tab-files', app: 'Chrome', icon: icon('files'), glyph: glyph('files'), title: 'fotos-viagem-2026.zip',
         text: '640 MB de 1,2 GB', progress: {value: 53, max: 100}}]);
     check('two phones listed', settings.get_strv('connected').length, 2);
     indicator.menu.open(false);

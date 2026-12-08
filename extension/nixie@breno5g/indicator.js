@@ -14,31 +14,47 @@ const VERTICAL = Clutter.Orientation.VERTICAL;
 const FALLBACK_ICON = 'phone-symbolic';
 const PNG = [0x89, 0x50, 0x4e, 0x47];
 
-/** Decoded app icons, by the base64 the phone sent; a broken one gets the phone icon instead. */
-const icons = new Map();
-function iconFor(item) {
-    if (!item.icon)
+/** Decoded images (app icons and glyphs), by the base64 the phone sent; a broken one is null. */
+const images = new Map();
+function imageFor(base64) {
+    if (!base64)
         return null;
-    if (!icons.has(item.icon)) {
+    if (!images.has(base64)) {
         let gicon = null;
         try {
-            const bytes = GLib.base64_decode(item.icon);
+            const bytes = GLib.base64_decode(base64);
             if (PNG.every((b, i) => bytes[i] === b))
                 gicon = Gio.BytesIcon.new(new GLib.Bytes(bytes));
         } catch {
             // Not base64 after all: the fallback icon it is.
         }
-        icons.set(item.icon, gicon);
+        images.set(base64, gicon);
     }
-    return icons.get(item.icon);
+    return images.get(base64);
 }
 
-/** The app's icon, or the symbolic phone icon a bit smaller, so it doesn't outweigh the colour icons beside it. */
+/** In the menu: the app's icon in colour, or the symbolic phone icon a bit smaller, so it doesn't outweigh colour icons. */
 function appIcon(item, size, styleClass = '') {
-    const gicon = iconFor(item);
+    const gicon = imageFor(item.icon);
     return gicon
         ? new St.Icon({gicon, icon_size: size, style_class: styleClass})
         : new St.Icon({icon_name: FALLBACK_ICON, icon_size: Math.round(size * 0.75), style_class: styleClass});
+}
+
+/**
+ * In the top bar: the notification's small icon in the bar's own text colour, like every other icon there, or the
+ * phone icon. The phone sends it as a white mask; the effect tints it with whatever colour the bar gives its text
+ * (light or dark style, hover, open menu).
+ */
+function barIcon(item) {
+    const gicon = imageFor(item.glyph);
+    const icon = new St.Icon({style_class: 'nixie-segment-icon', icon_size: 16, ...gicon ? {gicon} : {icon_name: FALLBACK_ICON}});
+    if (gicon) {
+        const tint = new Clutter.ColorizeEffect();
+        icon.add_effect_with_name('nixie-tint', tint);
+        icon.connect('style-changed', () => (tint.tint = icon.get_theme_node().get_foreground_color()));
+    }
+    return icon;
 }
 
 function label(text, styleClass, {lines = 1} = {}) {
@@ -87,11 +103,11 @@ class Segment {
         this.update(item);
     }
 
-    /** A new icon only when the app's icon changed: a fresh St.Icon is blank until it loads, which reads as a blink. */
+    /** A new icon only when the app's glyph changed: a fresh St.Icon is blank until it loads, which reads as a blink. */
     update(item) {
-        if (this.item?.icon !== item.icon || !this._icon) {
+        if (this.item?.glyph !== item.glyph || !this._icon) {
             this._icon?.destroy();
-            this._icon = appIcon(item, 16, 'nixie-segment-icon');
+            this._icon = barIcon(item);
             this.actor.insert_child_at_index(this._icon, 0);
         }
         this.item = item;

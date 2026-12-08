@@ -30,6 +30,9 @@ eq(parseSnapshot({type: 'snapshot', items: [{...item, progress: {indeterminate: 
 eq(parseSnapshot({type: 'snapshot', items: [{...item, chrono: {base: 'x'}}]})[0].chrono, null, 'bad chrono');
 eq(parseSnapshot({type: 'snapshot', items: [{...item, title: 'x'.repeat(5000)}]})[0].title.length, 300, 'long title cut');
 eq(parseSnapshot({type: 'snapshot', items: [{...item, icon: 'not base64!'}]})[0].icon, '', 'bad icon dropped');
+eq(parseSnapshot({type: 'snapshot', items: [{...item, glyph: 'iVBORw0KGgo='}]})[0].glyph, 'iVBORw0KGgo=', 'glyph kept');
+eq(parseSnapshot({type: 'snapshot', items: [{...item, glyph: 'not base64!'}]})[0].glyph, '', 'bad glyph dropped');
+eq(parseSnapshot({type: 'snapshot', items: [item]})[0].glyph, '', 'no glyph');
 eq(parseSnapshot({type: 'snapshot', items: [{...item, color: 'red'}]})[0].color, '', 'bad colour dropped');
 eq(parseSnapshot({type: 'snapshot', items: [item, item, {app: 'no key'}, 3, null]}).length, 1, 'duplicates and junk skipped');
 eq(parseSnapshot({type: 'snapshot', items: Array.from({length: 50}, (_, i) => ({key: `k${i}`}))}).length, 20, 'capped');

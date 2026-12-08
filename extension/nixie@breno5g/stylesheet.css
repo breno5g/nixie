@@ -21,8 +21,8 @@
 .nixie-count { margin-left: 4px; }
 .nixie-more { font-size: 12px; font-weight: bold; color: rgba(255, 255, 255, .8); font-feature-settings: "tnum"; }
 
-/* Dot-matrix numerals: lit in the accent; the unlit ones only show at card size. */
-.nixie-dots { color: #36c48f; -nixie-unlit-color: rgba(255, 255, 255, 0); }
+/* Dot-matrix numerals: lit in the accent (gem jade); the unlit ones only show at card size. */
+.nixie-dots { color: #1fae78; -nixie-unlit-color: rgba(255, 255, 255, 0); }
 .nixie-card .nixie-dots { -nixie-unlit-color: rgba(255, 255, 255, .07); }
 
 /* ---- Cards in the menu ---- */
@@ -45,7 +45,7 @@
 .nixie-card-text { font-size: 13px; max-height: 3.2em; color: rgba(255, 255, 255, .62); }
 .nixie-dotbar {
   margin-top: 10px;
-  color: #36c48f;
+  color: #1fae78;
   -nixie-unlit-color: rgba(255, 255, 255, .07);
   -nixie-dot-size: 4px;
   -nixie-dot-gap: 2px;
@@ -56,10 +56,10 @@
 .nixie-light .nixie-divider { background-color: rgba(0, 0, 0, .2); }
 .nixie-light .nixie-unit { color: rgba(0, 0, 0, .55); }
 .nixie-light .nixie-more { color: rgba(0, 0, 0, .7); }
-.nixie-light .nixie-dots { color: #0f7a54; }
+.nixie-light .nixie-dots { color: #0b6e49; }
 .nixie-light .nixie-card { background-color: rgba(0, 0, 0, .04); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
-.nixie-light .nixie-card .nixie-dots { color: #0f7a54; -nixie-unlit-color: rgba(0, 0, 0, .05); }
+.nixie-light .nixie-card .nixie-dots { color: #0b6e49; -nixie-unlit-color: rgba(0, 0, 0, .05); }
 .nixie-light .nixie-card-label,
 .nixie-light .nixie-card-text,
 .nixie-light .nixie-card .nixie-unit { color: rgba(0, 0, 0, .58); }
-.nixie-light .nixie-dotbar { color: #0f7a54; -nixie-unlit-color: rgba(0, 0, 0, .05); }
+.nixie-light .nixie-dotbar { color: #0b6e49; -nixie-unlit-color: rgba(0, 0, 0, .05); }
