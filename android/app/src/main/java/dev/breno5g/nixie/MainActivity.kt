@@ -166,9 +166,8 @@ class MainActivity : Activity() {
     private fun header() = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(brand.wordmark("Nixie"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        addView(brand.iconButton(R.drawable.ic_settings, getString(R.string.settings), ::openSettings).apply {
-            (layoutParams as LinearLayout.LayoutParams).marginEnd = -brand.dp(10)  // the glyph lines up with the content's edge
-        })
+        // Whole inside the column: a negative margin to line the glyph up with the edge got its pressed background clipped.
+        addView(brand.iconButton(R.drawable.ic_settings, getString(R.string.settings), ::openSettings))
     }
 
     private fun gap(dp: Int) = column.addView(View(this), LinearLayout.LayoutParams(1, brand.dp(dp)))
