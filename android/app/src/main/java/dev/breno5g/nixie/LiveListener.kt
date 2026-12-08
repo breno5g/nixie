@@ -35,6 +35,7 @@ class LiveListener : NotificationListenerService() {
     private var sentKeys = emptySet<String>()
     private var pending = false
     private val publish = Runnable { pending = false; publish() }
+    private val recheck = Runnable { publish(onlyIfChanged = true) }
 
     override fun onCreate() {
         super.onCreate()
@@ -86,15 +87,22 @@ class LiveListener : NotificationListenerService() {
         main.postDelayed(publish, 500)
     }
 
-    private fun publish() {
+    private fun publish(onlyIfChanged: Boolean = false) {
         val live = runCatching { activeNotifications }.getOrNull().orEmpty().filter(::isLive)
         val items = JSONArray(live.map(::item))
+        if (onlyIfChanged && items.toString() == snapshot) return
         sentKeys = live.map { it.key }.toSet()
         val line = "${JSONObject().put("type", "snapshot").put("items", items)}\n"
         network.execute { desktop.send(line) }
         // The home screen shows exactly what was sent.
         snapshot = items.toString()
         watchers.forEach { it() }
+        // A One UI timer that was just paused still looks like it runs (chronoOf): its frozen text only stops matching
+        // its base a few seconds later, and apps don't post again while paused (Voice Recorder). Look once more then.
+        if (!onlyIfChanged && live.any { it.notification.extras.containsKey(NOW_BAR + "chronometerRemoteView") }) {
+            main.removeCallbacks(recheck)
+            main.postDelayed(recheck, 3500)
+        }
     }
 
     private fun isLive(sbn: StatusBarNotification): Boolean {
